@@ -28,6 +28,8 @@ jobs:
         run: |
           mkdir -p ~/.android
           cp scripts/noor-debug.keystore ~/.android/debug.keystore
+      - name: Declare location permissions (TECH-06)
+        run: node scripts/android-manifest.mjs android/app/src/main/AndroidManifest.xml
       - name: Bundle adhan sound as a notification sound
         run: |
           mkdir -p android/app/src/main/res/raw

@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { addPermissions, LOCATION_PERMISSIONS } from '../../scripts/android-manifest.mjs';
+
+const sample = `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="x"></application>
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>
+`;
+
+describe('android manifest patch (TECH-06)', () => {
+  it('adds coarse and fine location before </manifest>', () => {
+    const { xml, added } = addPermissions(sample, LOCATION_PERMISSIONS);
+    expect(added).toEqual(LOCATION_PERMISSIONS);
+    for (const p of LOCATION_PERMISSIONS) expect(xml).toContain(`android:name="${p}"`);
+    expect(xml.trim().endsWith('</manifest>')).toBe(true);
+    expect(xml).toContain('android.permission.INTERNET');
+  });
+
+  it('is idempotent', () => {
+    const once = addPermissions(sample, LOCATION_PERMISSIONS).xml;
+    const twice = addPermissions(once, LOCATION_PERMISSIONS);
+    expect(twice.added).toEqual([]);
+    expect(twice.xml).toBe(once);
+  });
+
+  it('only adds the missing one', () => {
+    const withCoarse = addPermissions(sample, [LOCATION_PERMISSIONS[0]]).xml;
+    expect(addPermissions(withCoarse, LOCATION_PERMISSIONS).added).toEqual([LOCATION_PERMISSIONS[1]]);
+  });
+
+  it('throws on a manifest without </manifest>', () => {
+    expect(() => addPermissions('<x/>', LOCATION_PERMISSIONS)).toThrow();
+  });
+});
