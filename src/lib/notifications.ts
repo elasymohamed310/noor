@@ -21,7 +21,10 @@ export const CHANNEL_ADHAN = 'noor-adhan-tobar-v1';
 export const CHANNEL_PRAYER = 'noor-prayer-v1';
 export const CHANNEL_ADHKAR = 'noor-adhkar-v1';
 export const ADHAN_SOUND = 'adhan_tobar.mp3';
-export const DAYS_AHEAD = 14;
+/** Days planned ahead. 30 days x 7 slots = 210 alarms (Android's per-app alarm cap is higher; verify on device). */
+export const DAYS_AHEAD = 30;
+/** Id of the manual test notification; never planned, never cancelled by a re-plan. */
+export const TEST_NOTIFICATION_ID = 900001;
 
 export interface PlannedNotification {
   id: number;
@@ -29,6 +32,8 @@ export interface PlannedNotification {
   title: string;
   body: string;
   channelId: string;
+  /** prayer times want an exact alarm; adhkar reminders do not */
+  exact: boolean;
 }
 
 /** Pure: which notifications should exist from `now` over the next DAYS_AHEAD days. */
@@ -54,6 +59,7 @@ export function buildSchedule(
         title: `حان الآن وقت صلاة ${PRAYER_LABELS[key]}`,
         body: city.name,
         channelId: settings.adhanSound ? CHANNEL_ADHAN : CHANNEL_PRAYER,
+        exact: true,
       });
     });
     if (settings.adhkar) {
@@ -63,6 +69,7 @@ export function buildSchedule(
         title: 'أذكار الصباح',
         body: 'ابدأ يومك بذكر الله',
         channelId: CHANNEL_ADHKAR,
+        exact: false,
       });
       out.push({
         id: base + 7,
@@ -70,6 +77,7 @@ export function buildSchedule(
         title: 'أذكار المساء',
         body: 'وقت أذكار المساء',
         channelId: CHANNEL_ADHKAR,
+        exact: false,
       });
     }
   }
@@ -84,21 +92,31 @@ async function plugin() {
   return (await import('@capacitor/local-notifications')).LocalNotifications;
 }
 
+/** true / false, or 'unknown' when the phone cannot tell (then we plan inexact, never prompt). */
+export type ExactState = 'granted' | 'denied' | 'unknown';
+
+export async function exactAlarmState(): Promise<ExactState> {
+  if (!isNative()) return 'unknown';
+  try {
+    const ln = await plugin();
+    const r = await ln.checkExactNotificationSetting();
+    return r.exact_alarm === 'granted' ? 'granted' : 'denied';
+  } catch {
+    return 'unknown';
+  }
+}
+
+/** Asks for the notification permission (user action). Never opens the exact-alarm screen by itself. */
 export async function ensurePermission(): Promise<NotifResult> {
   if (!isNative()) return 'unsupported';
   const ln = await plugin();
   let status = await ln.checkPermissions();
   if (status.display !== 'granted') status = await ln.requestPermissions();
   if (status.display !== 'granted') return 'denied';
-  try {
-    const exact = await ln.checkExactNotificationSetting();
-    if (exact.exact_alarm !== 'granted') return 'exact-needed';
-  } catch {
-    /* older Android: no exact-alarm setting */
-  }
-  return 'ok';
+  return (await exactAlarmState()) === 'denied' ? 'exact-needed' : 'ok';
 }
 
+/** Opens the system "Alarms & reminders" screen. Only called from a button the user taps. */
 export async function openExactAlarmSettings() {
   if (!isNative()) return;
   const ln = await plugin();
@@ -133,28 +151,209 @@ async function ensureChannels() {
   });
 }
 
-/** Cancel everything and re-plan. Called on app start and whenever a setting that affects times changes. */
-export async function syncNotifications(
-  city: City,
-  options: PrayerOptions,
+// ---------- sync status (small separate localStorage record, not part of the zustand store) ----------
+
+export interface NotifSyncStatus {
+  /** epoch ms of the last planned notification, 0 if none */
+  scheduledUntil: number;
+  count: number;
+  exact: ExactState;
+  lastSyncAt: number;
+  lastSyncError: string | null;
+  /** id -> signature of what is currently scheduled, used to skip unchanged items */
+  signatures: Record<string, string>;
+}
+
+const STATUS_KEY = 'noor-notif-status';
+const EMPTY_STATUS: NotifSyncStatus = {
+  scheduledUntil: 0,
+  count: 0,
+  exact: 'unknown',
+  lastSyncAt: 0,
+  lastSyncError: null,
+  signatures: {},
+};
+
+export function readSyncStatus(): NotifSyncStatus {
+  try {
+    const raw = localStorage.getItem(STATUS_KEY);
+    return raw ? { ...EMPTY_STATUS, ...JSON.parse(raw) } : { ...EMPTY_STATUS };
+  } catch {
+    return { ...EMPTY_STATUS };
+  }
+}
+
+const statusListeners = new Set<() => void>();
+export const subscribeSyncStatus = (fn: () => void) => {
+  statusListeners.add(fn);
+  return () => statusListeners.delete(fn);
+};
+let statusSnapshot: NotifSyncStatus | null = null;
+export const getSyncStatusSnapshot = (): NotifSyncStatus => (statusSnapshot ??= readSyncStatus());
+
+function writeSyncStatus(next: NotifSyncStatus) {
+  statusSnapshot = next;
+  try {
+    localStorage.setItem(STATUS_KEY, JSON.stringify(next));
+  } catch {
+    /* storage full or unavailable: the in-memory snapshot still serves this session */
+  }
+  statusListeners.forEach((fn) => fn());
+}
+
+/** Days left before the planned notifications run out (0 when none). */
+export function daysOfCoverage(status: NotifSyncStatus, now = new Date()): number {
+  if (!status.scheduledUntil) return 0;
+  return Math.max(0, Math.floor((status.scheduledUntil - now.getTime()) / 86400000));
+}
+
+// ---------- safe re-planning ----------
+
+export const planSignature = (n: PlannedNotification, exactGranted: boolean) =>
+  `${n.at.getTime()}|${n.channelId}|${n.title}|${n.body}|${n.exact && exactGranted ? 'x' : 'i'}`;
+
+/**
+ * Pure. Which planned items must be (re)scheduled and which pending ids are stale.
+ * An item that is still pending with an identical signature is left alone, so a
+ * re-plan does not touch (or dismiss) notifications that are already correct.
+ */
+export function diffPlan(
+  plan: PlannedNotification[],
+  pendingIds: ReadonlySet<number>,
+  signatures: Record<string, string>,
+  exactGranted: boolean,
+): { toSchedule: PlannedNotification[]; staleIds: number[] } {
+  const planIds = new Set(plan.map((n) => n.id));
+  const toSchedule = plan.filter(
+    (n) => !pendingIds.has(n.id) || signatures[String(n.id)] !== planSignature(n, exactGranted),
+  );
+  const staleIds = [...pendingIds].filter((id) => !planIds.has(id) && id !== TEST_NOTIFICATION_ID);
+  return { toSchedule, staleIds };
+}
+
+async function runSync(city: City, options: PrayerOptions, settings: NotifSettings): Promise<number> {
+  const prev = readSyncStatus();
+  try {
+    const ln = await plugin();
+    const pending = await ln.getPending();
+    const pendingIds = new Set(pending.notifications.map((n) => n.id));
+
+    if (!settings.enabled) {
+      const ids = [...pendingIds].filter((id) => id !== TEST_NOTIFICATION_ID);
+      if (ids.length) await ln.cancel({ notifications: ids.map((id) => ({ id })) });
+      writeSyncStatus({ ...prev, scheduledUntil: 0, count: 0, signatures: {}, lastSyncAt: Date.now(), lastSyncError: null });
+      return 0;
+    }
+
+    const perm = await ln.checkPermissions();
+    if (perm.display !== 'granted') {
+      // keep what is scheduled, tell the user, never prompt from a background re-plan
+      throw new Error('notification-permission-not-granted');
+    }
+
+    await ensureChannels();
+    const exact = await exactAlarmState();
+    const exactGranted = exact === 'granted';
+    const plan = buildSchedule(new Date(), city, options, settings);
+    const { toSchedule, staleIds } = diffPlan(plan, pendingIds, prev.signatures, exactGranted);
+
+    // 1. schedule first (the plugin replaces an existing id), 2. only then remove stale ones.
+    if (toSchedule.length) {
+      await ln.schedule({
+        notifications: toSchedule.map((n) => ({
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          channelId: n.channelId,
+          schedule: { at: n.at, allowWhileIdle: true },
+          // exact only when the phone already allows it: otherwise the plugin would open the settings screen
+          isExactNotification: n.exact && exactGranted,
+        })),
+      });
+    }
+    if (staleIds.length) await ln.cancel({ notifications: staleIds.map((id) => ({ id })) });
+
+    const signatures: Record<string, string> = {};
+    plan.forEach((n) => (signatures[String(n.id)] = planSignature(n, exactGranted)));
+    writeSyncStatus({
+      scheduledUntil: plan.length ? Math.max(...plan.map((n) => n.at.getTime())) : 0,
+      count: plan.length,
+      exact,
+      lastSyncAt: Date.now(),
+      lastSyncError: null,
+      signatures,
+    });
+    return plan.length;
+  } catch (err) {
+    // keep the previous schedule and signatures; surface the error in settings
+    writeSyncStatus({
+      ...prev,
+      lastSyncAt: Date.now(),
+      lastSyncError: err instanceof Error ? err.message : String(err),
+    });
+    throw err;
+  }
+}
+
+let running: Promise<unknown> | null = null;
+let queued: { promise: Promise<number>; args: [City, PrayerOptions, NotifSettings] } | null = null;
+
+/**
+ * Re-plan notifications. Calls never overlap: while one runs, further calls
+ * collapse into a single follow-up run that uses the newest arguments.
+ */
+export function syncNotifications(city: City, options: PrayerOptions, settings: NotifSettings): Promise<number> {
+  if (!isNative()) return Promise.resolve(0);
+  if (!running) {
+    const p = runSync(city, options, settings);
+    running = p.finally(() => {
+      running = null;
+    });
+    running.catch(() => undefined);
+    return p;
+  }
+  if (queued) {
+    queued.args = [city, options, settings];
+    return queued.promise;
+  }
+  const entry: { promise: Promise<number>; args: [City, PrayerOptions, NotifSettings] } = {
+    args: [city, options, settings],
+    promise: undefined as unknown as Promise<number>,
+  };
+  entry.promise = running
+    .catch(() => undefined)
+    .then(() => {
+      queued = null;
+      return syncNotifications(...entry.args);
+    });
+  queued = entry;
+  return entry.promise;
+}
+
+/** A real notification 15 s from now, on the same channel, sound and exactness as prayer notifications. */
+export async function sendTestNotification(
   settings: NotifSettings,
-): Promise<number> {
-  if (!isNative()) return 0;
+  delaySeconds = 15,
+): Promise<{ ok: boolean; at?: Date; reason?: string }> {
+  if (!isNative()) return { ok: false, reason: 'unsupported' };
   const ln = await plugin();
-  const pending = await ln.getPending();
-  if (pending.notifications.length) await ln.cancel({ notifications: pending.notifications });
-  if (!settings.enabled) return 0;
+  let perm = await ln.checkPermissions();
+  if (perm.display !== 'granted') perm = await ln.requestPermissions();
+  if (perm.display !== 'granted') return { ok: false, reason: 'denied' };
   await ensureChannels();
-  const plan = buildSchedule(new Date(), city, options, settings);
-  if (!plan.length) return 0;
+  const exactGranted = (await exactAlarmState()) === 'granted';
+  const at = new Date(Date.now() + delaySeconds * 1000);
   await ln.schedule({
-    notifications: plan.map((n) => ({
-      id: n.id,
-      title: n.title,
-      body: n.body,
-      channelId: n.channelId,
-      schedule: { at: n.at, allowWhileIdle: true },
-    })),
+    notifications: [
+      {
+        id: TEST_NOTIFICATION_ID,
+        title: 'اختبار إشعار نور',
+        body: 'لو سمعت الصوت وشفت الإشعار يبقى الإشعارات شغالة على موبايلك',
+        channelId: settings.adhanSound ? CHANNEL_ADHAN : CHANNEL_PRAYER,
+        schedule: { at, allowWhileIdle: true },
+        isExactNotification: exactGranted,
+      },
+    ],
   });
-  return plan.length;
+  return { ok: true, at };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSchedule, DEFAULT_NOTIF, CHANNEL_ADHAN, CHANNEL_PRAYER } from './notifications';
+import { buildSchedule, DAYS_AHEAD, DEFAULT_NOTIF, CHANNEL_ADHAN, CHANNEL_PRAYER } from './notifications';
 
 const cairo = { name: 'القاهرة', lat: 30.0444, lng: 31.2357 };
 const now = new Date(2026, 10, 28, 15, 0, 0);
@@ -12,7 +12,7 @@ describe('notification schedule', () => {
     const plan = buildSchedule(now, cairo, {}, { ...DEFAULT_NOTIF, enabled: true });
     expect(plan.every((n) => n.at > now)).toBe(true);
     expect(new Set(plan.map((n) => n.id)).size).toBe(plan.length);
-    expect(plan.length).toBeGreaterThan(14 * 5);
+    expect(plan.length).toBeGreaterThan(DAYS_AHEAD * 5);
     expect(plan.some((n) => n.title.includes('العصر') && n.channelId === CHANNEL_ADHAN)).toBe(true);
   });
   it('respects per-prayer toggles and sound choice', () => {
@@ -23,6 +23,6 @@ describe('notification schedule', () => {
       prayers: { fajr: false, dhuhr: true, asr: false, maghrib: false, isha: false },
     });
     expect(plan.every((n) => n.title.includes('الظهر') && n.channelId === CHANNEL_PRAYER)).toBe(true);
-    expect(plan.length).toBe(13); // today's dhuhr (12:xx) already passed at 15:00
+    expect(plan.length).toBe(DAYS_AHEAD - 1); // today's dhuhr (12:xx) already passed at 15:00
   });
 });

@@ -42,6 +42,15 @@ function useNotificationSync() {
   useEffect(() => {
     resync().catch(() => undefined);
   }, [city, method, madhab, adjustments, notif]);
+  // Re-plan when the app comes back to the foreground (extends the 30-day window and picks up a
+  // changed exact-alarm permission). Unchanged items are skipped inside the sync.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') resync().catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 }
 
 export default function App() {
