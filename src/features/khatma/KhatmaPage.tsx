@@ -3,23 +3,22 @@ import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { todayKey, useSettings } from '../../app/store';
 import { TOTAL_PAGES } from '../../lib/pages';
+import { addDaysToKey, daysBetweenKeys } from '../../lib/dayKey';
 
 const PLANS = [7, 15, 30, 60];
 
 export function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+  return daysBetweenKeys(from, to);
 }
 
 export function streak(log: Record<string, number>, today = todayKey()): number {
   let count = 0;
-  const d = new Date(today + 'T00:00:00Z');
+  let key = today;
   // today without reading yet does not break the streak
-  if (!(log[today] > 0)) d.setUTCDate(d.getUTCDate() - 1);
-  for (;;) {
-    const key = d.toISOString().slice(0, 10);
-    if (!(log[key] > 0)) break;
+  if (!(log[today] > 0)) key = addDaysToKey(key, -1);
+  while (log[key] > 0) {
     count++;
-    d.setUTCDate(d.getUTCDate() - 1);
+    key = addDaysToKey(key, -1);
   }
   return count;
 }

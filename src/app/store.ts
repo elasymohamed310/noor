@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { City, PrayerKey, ThemeMode } from '../types';
 import { DEFAULT_RECITER } from '../lib/reciters';
 import { DEFAULT_NOTIF, type NotifSettings } from '../lib/notifications';
+import { dateKey } from '../lib/dayKey';
 
 type Adjustments = Record<PrayerKey, number>;
 
@@ -92,7 +93,8 @@ interface SettingsState {
 
 export const DEFAULT_CITY: City = { name: 'القاهرة', lat: 30.0444, lng: 31.2357 };
 
-export const todayKey = () => new Date().toISOString().slice(0, 10);
+/** Local calendar day, "YYYY-MM-DD". Optional date makes it testable. */
+export const todayKey = (date?: Date) => dateKey(date);
 
 export const useSettings = create<SettingsState>()(
   persist(

@@ -1,0 +1,25 @@
+name: Test (reusable)
+# Quality gate: install, type-check, unit tests, production build.
+# Called by ci.yml (branches / pull requests) and by the two publishing
+# workflows, which only run their publish job after this one succeeds.
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc -b
+      - name: Unit tests
+        run: npx vitest run
+      - name: Production build
+        run: npm run build

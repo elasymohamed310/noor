@@ -1,12 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Card, SectionTitle } from '../../components/ui/Card';
 import { useSettings } from '../../app/store';
 import { PRAYER_LABELS } from '../../lib/prayer';
 import {
+  daysOfCoverage,
   ensurePermission,
+  exactAlarmState,
+  getSyncStatusSnapshot,
   isNative,
   openExactAlarmSettings,
+  sendTestNotification,
+  subscribeSyncStatus,
   syncNotifications,
+  type ExactState,
   type NotifResult,
 } from '../../lib/notifications';
 
@@ -17,6 +23,35 @@ export function NotificationsSection() {
   const setNotif = useSettings((s) => s.setNotif);
   const [status, setStatus] = useState<NotifResult | ''>('');
   const native = isNative();
+  const sync = useSyncExternalStore(subscribeSyncStatus, getSyncStatusSnapshot);
+  const [exact, setExact] = useState<ExactState>('unknown');
+  const [testMsg, setTestMsg] = useState('');
+
+  useEffect(() => {
+    if (!native) return;
+    const refresh = () => void exactAlarmState().then(setExact);
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [native]);
+
+  const runTest = async () => {
+    setTestMsg('');
+    try {
+      const r = await sendTestNotification(notif);
+      setTestMsg(
+        r.ok
+          ? 'اتجدول إشعار تجريبي بعد ١٥ ثانية. اقفل الشاشة أو اخرج من التطبيق وانتظر.'
+          : r.reason === 'denied'
+            ? 'إذن الإشعارات مرفوض. فعّله من إعدادات الموبايل.'
+            : 'الاختبار مش متاح هنا.',
+      );
+    } catch {
+      setTestMsg('تعذّر جدولة الإشعار التجريبي.');
+    }
+  };
+
+  const coverage = daysOfCoverage(sync);
 
   const toggleAll = async (enabled: boolean) => {
     if (enabled) {
@@ -63,19 +98,64 @@ export function NotificationsSection() {
         {status === 'denied' && (
           <p className="text-[12px] text-danger">الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الموبايل.</p>
         )}
-        {status === 'exact-needed' && (
-          <button
-            type="button"
-            onClick={() => void openExactAlarmSettings()}
-            className="w-full rounded-[12px] border border-accent px-3 py-2 text-[12.5px] text-accent"
-          >
-            اسمح بالمنبّهات الدقيقة (عشان الأذان يجي في وقته)
-          </button>
+        {native && notif.enabled && exact === 'denied' && (
+          <div className="space-y-1.5 rounded-[12px] bg-gold/10 p-2.5">
+            <p className="text-[12px] leading-relaxed text-muted">
+              المنبّهات الدقيقة مش مسموحة، فالأذان ممكن يتأخر دقايق. الإشعارات متجدولة بدون دقة لحد ما تسمح.
+            </p>
+            <button
+              type="button"
+              onClick={() => void openExactAlarmSettings()}
+              className="w-full rounded-[12px] border border-accent px-3 py-2 text-[12.5px] text-accent"
+            >
+              افتح إعدادات «المنبّهات والتذكيرات»
+            </button>
+          </div>
+        )}
+        {native && notif.enabled && exact === 'unknown' && (
+          <p className="text-[11px] text-muted">مش قادر أتأكد من حالة المنبّهات الدقيقة على الجهاز ده.</p>
+        )}
+        {native && notif.enabled && (
+          <div className="space-y-1 text-[11.5px] leading-relaxed text-muted">
+            {sync.count > 0 ? (
+              <p>
+                متجدول {sync.count} إشعار، يكفي حوالي {coverage} يوم. افتح التطبيق مرة كل أسبوعين على الأقل
+                عشان يتجدد الجدول.
+              </p>
+            ) : (
+              <p>لسه ما اتجدولش أي إشعار.</p>
+            )}
+            {sync.count > 0 && coverage < 5 && (
+              <p className="text-danger">الجدول قرّب يخلص. افتح التطبيق دلوقتي عشان يتجدد.</p>
+            )}
+            {sync.lastSyncError && (
+              <p className="text-danger">آخر تحديث للجدول فشل. الجدول القديم لسه شغال. جرّب تفتح التطبيق تاني.</p>
+            )}
+          </div>
+        )}
+        {native && notif.enabled && (
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => void runTest()}
+              className="w-full rounded-[12px] border border-line px-3 py-2 text-[12.5px]"
+            >
+              جرّب إشعار الآن (بعد ١٥ ثانية)
+            </button>
+            {testMsg && <p className="text-[11.5px] text-muted">{testMsg}</p>}
+          </div>
         )}
         {native && (
-          <p className="text-[11px] leading-relaxed text-muted">
-            في موبايلات شاومي: فعّل «التشغيل التلقائي» وخلّي توفير البطارية للتطبيق «بدون قيود»، وإلا النظام ممكن يمنع الأذان.
-          </p>
+          <div className="space-y-1 text-[11px] leading-relaxed text-muted">
+            <p>لو الإشعارات ما وصلتش على موبايل شاومي (Redmi) جرّب الخطوات دي (الأسماء ممكن تختلف حسب إصدار MIUI/HyperOS):</p>
+            <ol className="list-decimal space-y-0.5 pe-4 ps-1">
+              <li>الإعدادات &gt; التطبيقات &gt; إدارة التطبيقات &gt; نور &gt; التشغيل التلقائي (Autostart): شغّله.</li>
+              <li>نفس الصفحة &gt; توفير البطارية: «بدون قيود».</li>
+              <li>الإشعارات &gt; نور: خلّي الأذان بأهمية عالية والصوت شغال.</li>
+              <li>من شاشة التطبيقات الأخيرة: اقفل التطبيق (قفل) عشان ما يتشطبش.</li>
+            </ol>
+            <p>استخدم زر الاختبار بعد كل خطوة. ده مش ضمان إن الأذان هيشتغل، لازم تجربه بنفسك.</p>
+          </div>
         )}
       </Card>
     </div>

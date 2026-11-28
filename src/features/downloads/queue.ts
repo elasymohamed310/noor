@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { surahAudioUrls } from '../../lib/reciters';
 import { cacheAudio, cachedCount, deleteAudio } from '../../lib/audioCache';
+import { withRetry } from '../../lib/retry';
 import { useSettings } from '../../app/store';
 import { loadQuran } from '../quran/useQuran';
 
@@ -15,6 +16,8 @@ interface QueueState {
   current: Job | null;
   queued: number[];
   error: string;
+  /** surahs that finished with at least one ayah that could not be downloaded */
+  failedSurahs: number[];
   cancelled: boolean;
   enqueue: (surahs: number[]) => void;
   cancel: () => void;
@@ -23,8 +26,19 @@ interface QueueState {
 }
 
 const CONCURRENCY = 3;
+const RETRIES = 3;
+const BASE_DELAY_MS = 1500;
+/** After this many ayahs fail in one surah the connection is probably down: stop instead of retrying thousands of files. */
+const MAX_FAILS_PER_SURAH = 5;
 
-async function downloadSurah(surah: number, onProgress: (job: Job) => void, isCancelled: () => boolean) {
+export const shouldAbortQueue = (failedInSurah: number) => failedInSurah >= MAX_FAILS_PER_SURAH;
+
+/** Downloads one surah. A failed ayah is retried, then skipped; returns how many ayahs still failed. */
+async function downloadSurah(
+  surah: number,
+  onProgress: (job: Job) => void,
+  isCancelled: () => boolean,
+): Promise<number> {
   const reciter = useSettings.getState().reciter;
   const data = await loadQuran();
   const count = data.surahs[surah - 1].ayahs.length;
@@ -32,11 +46,20 @@ async function downloadSurah(surah: number, onProgress: (job: Job) => void, isCa
   const job: Job = { surah, done: 0, total: urls.length };
   onProgress({ ...job });
   let next = 0;
+  let failed = 0;
   const worker = async () => {
-    while (next < urls.length && !isCancelled()) {
+    while (next < urls.length && !isCancelled() && !shouldAbortQueue(failed)) {
       const url = urls[next++];
-      await cacheAudio(url);
-      job.done++;
+      try {
+        await withRetry(() => cacheAudio(url), {
+          retries: RETRIES,
+          baseDelayMs: BASE_DELAY_MS,
+          shouldStop: isCancelled,
+        });
+        job.done++;
+      } catch {
+        failed++;
+      }
       onProgress({ ...job });
     }
   };
@@ -44,6 +67,7 @@ async function downloadSurah(surah: number, onProgress: (job: Job) => void, isCa
   if (!isCancelled() && job.done === urls.length) {
     useSettings.getState().markDownloaded(`${reciter}:${surah}`, urls.length);
   }
+  return failed;
 }
 
 export const useDownloadQueue = create<QueueState>((set, get) => ({
@@ -51,6 +75,7 @@ export const useDownloadQueue = create<QueueState>((set, get) => ({
   current: null,
   queued: [],
   error: '',
+  failedSurahs: [],
   cancelled: false,
 
   enqueue: (surahs) => {
@@ -60,7 +85,7 @@ export const useDownloadQueue = create<QueueState>((set, get) => ({
       (s) => !downloaded[`${reciter}:${s}`] && !get().queued.includes(s) && get().current?.surah !== s,
     );
     if (!fresh.length) return;
-    set((st) => ({ queued: [...st.queued, ...fresh], error: '', cancelled: false }));
+    set((st) => ({ queued: [...st.queued, ...fresh], error: '', failedSurahs: [], cancelled: false }));
     if (get().running) return;
     set({ running: true });
     void (async () => {
@@ -69,7 +94,18 @@ export const useDownloadQueue = create<QueueState>((set, get) => ({
         while (get().queued.length && !get().cancelled) {
           const [surah, ...rest] = get().queued;
           set({ queued: rest });
-          await downloadSurah(surah, (job) => set({ current: job }), () => get().cancelled);
+          const failed = await downloadSurah(surah, (job) => set({ current: job }), () => get().cancelled);
+          if (failed > 0 && !get().cancelled) set((st) => ({ failedSurahs: [...st.failedSurahs, surah] }));
+          if (shouldAbortQueue(failed)) {
+            set({ error: 'النت واضح إنه ضعيف أو قاطع، وقفت التحميل. اللي اتحمّل اتحفظ، كمّل تاني لما النت يرجع.' });
+            return;
+          }
+        }
+        const failedSurahs = get().failedSurahs;
+        if (failedSurahs.length && !get().cancelled) {
+          set({
+            error: `فيه ${failedSurahs.length} سورة ناقصة (ملفات متحملتش). اللي اتحمّل اتحفظ، دوس تحميل تاني للسور الناقصة.`,
+          });
         }
       } catch {
         set({ error: 'التحميل وقف. اتأكد من النت وكمّل تاني (اللي اتحمّل اتحفظ).' });
