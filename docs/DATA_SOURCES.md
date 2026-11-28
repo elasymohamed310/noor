@@ -58,7 +58,8 @@ How to read the status values: `VERIFIED` = proven by a document cited here. `PA
 - How it got here: decoded from `ADHAN_B64` in noor.html (section 0).
 - Rights holder of the recording, permission to redistribute it inside an app: UNKNOWN. Whether the muezzin's name on the tag is correct: UNKNOWN (taken from the tag only).
 - It is bundled into the Android build by `.github/workflows/android-debug.yml` and is also served by the web app.
-- Status: UNKNOWN. High priority for the owner's decision (keep with permission, replace, or remove).
+- Owner statement (2026-11-28, 4:35 PM, WhatsApp): it is an ordinary general-public adhan that needs no license. Recorded as the owner's statement, not as proof. No rights holder, license or permission document was provided or found. The tag `albumaty.com` stays as a fact.
+- Status: OWNER-STATED (not verified). Rights holder and license: still UNKNOWN.
 
 ### 1.6 Cities: `public/data/cities.json`
 - 27 cities with name, latitude, longitude (Egypt-centred list). Size 1,433 bytes. SHA-256 `7ede8ef99f9f5e69d26339a2de4150966ca2ad5bcbaeb3a7ada3eacf11ec9e2b`.
@@ -86,8 +87,8 @@ How to read the status values: `VERIFIED` = proven by a document cited here. `PA
 ## 2. Open questions that need the owner (not guessed here)
 1. Who made noor.html and where did each embedded dataset come from? If the owner knows, record it in section 1 with a document.
 2. Is the Quran text a Tanzil text? If yes, add the required attribution (needs a decision, Phase 3 or later).
-3. Which edition does the owner want as the reference for adhkar sources and gradings?
-4. Adhan recording: does the owner have permission from the rights holder? If not: replace or remove.
+3. Adhkar gradings: owner accepts sahih, hasan, hasan li-ghayrihi (2026-11-28). Phase 2b results: docs/ADHKAR_VERIFICATION.md. No reference edition was chosen by him; dorar.net rulings were used.
+4. Adhan recording: ANSWERED by the owner on 2026-11-28 (general-public adhan, no license needed). Recorded as his statement only.
 5. Which published mushaf is the page division meant to follow?
 
 ## 3. Not done in this phase (follow-ups)
