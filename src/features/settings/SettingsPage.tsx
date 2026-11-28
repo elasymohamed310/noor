@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, SectionTitle } from '../../components/ui/Card';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
@@ -67,6 +68,14 @@ export function SettingsPage() {
       </div>
 
       <NotificationsSection />
+
+      <Link
+        to="/downloads"
+        className="flex items-center justify-between rounded-[18px] border border-line bg-card p-4 text-[13.5px] shadow-[var(--shadow-card)]"
+      >
+        <span>التحميل للاستماع أوفلاين (الصوت والتفسير)</span>
+        <span className="text-accent">‹</span>
+      </Link>
 
       <div>
         <SectionTitle>المواقيت</SectionTitle>

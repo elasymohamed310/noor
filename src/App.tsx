@@ -4,6 +4,7 @@ import { AppShell } from './components/layout/AppShell';
 import { HomePage } from './features/home/HomePage';
 import { QuranPage } from './features/quran/QuranPage';
 import { MushafPage } from './features/quran/MushafPage';
+import { DownloadsPage } from './features/downloads/DownloadsPage';
 import { KhatmaPage } from './features/khatma/KhatmaPage';
 import { SurahPage } from './features/quran/SurahPage';
 import { BookmarksPage } from './features/quran/BookmarksPage';
@@ -53,6 +54,7 @@ export default function App() {
         <Route path="quran" element={<QuranPage />} />
         <Route path="quran/:surah" element={<SurahPage />} />
         <Route path="mushaf/:page" element={<MushafPage />} />
+        <Route path="downloads" element={<DownloadsPage />} />
         <Route path="khatma" element={<KhatmaPage />} />
         <Route path="bookmarks" element={<BookmarksPage />} />
         <Route path="adhkar" element={<AdhkarPage />} />
