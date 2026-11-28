@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { City, PrayerKey, ThemeMode } from '../types';
 import { DEFAULT_RECITER } from '../lib/reciters';
+import { DEFAULT_NOTIF, type NotifSettings } from '../lib/notifications';
 
 type Adjustments = Record<PrayerKey, number>;
 
@@ -37,6 +38,8 @@ export interface Khatma {
 
 interface SettingsState {
   mushafPage: number;
+  notif: NotifSettings;
+  setNotif: (patch: Partial<NotifSettings>) => void;
   khatma: Khatma | null;
   setMushafPage: (page: number) => void;
   startKhatma: (targetDays: number) => void;
@@ -112,6 +115,8 @@ export const useSettings = create<SettingsState>()(
       repeat: 1,
       downloaded: {},
       mushafPage: 1,
+      notif: DEFAULT_NOTIF,
+      setNotif: (patch) => set((state) => ({ notif: { ...state.notif, ...patch } })),
       khatma: null,
       setMushafPage: (mushafPage) => set({ mushafPage }),
       startKhatma: (targetDays) =>

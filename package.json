@@ -13,6 +13,7 @@
   "dependencies": {
     "@capacitor/android": "^8.6.3",
     "@capacitor/core": "^8.6.3",
+    "@capacitor/local-notifications": "^8.3.1",
     "@tanstack/react-virtual": "^3.13.0",
     "adhan": "^4.4.3",
     "html-to-image": "^1.11.11",

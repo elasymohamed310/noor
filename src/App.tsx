@@ -14,6 +14,7 @@ import { QiblaPage } from './features/qibla/QiblaPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { MonthTimesPage } from './features/times/MonthTimesPage';
 import { useSettings } from './app/store';
+import { resync } from './features/settings/NotificationsSection';
 
 function useTheme() {
   const theme = useSettings((s) => s.theme);
@@ -31,8 +32,20 @@ function useTheme() {
   }, [theme]);
 }
 
+function useNotificationSync() {
+  const city = useSettings((s) => s.city);
+  const method = useSettings((s) => s.method);
+  const madhab = useSettings((s) => s.madhab);
+  const adjustments = useSettings((s) => s.adjustments);
+  const notif = useSettings((s) => s.notif);
+  useEffect(() => {
+    resync().catch(() => undefined);
+  }, [city, method, madhab, adjustments, notif]);
+}
+
 export default function App() {
   useTheme();
+  useNotificationSync();
   return (
     <Routes>
       <Route element={<AppShell />}>

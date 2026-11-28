@@ -5,6 +5,7 @@ import { toArabicDigits } from '../../lib/format';
 import { METHODS, PRAYER_LABELS, PRAYER_ORDER } from '../../lib/prayer';
 import { useSettings } from '../../app/store';
 import { RECITERS } from '../../lib/reciters';
+import { NotificationsSection } from './NotificationsSection';
 import { CityPicker } from '../location/CityPicker';
 import type { ThemeMode } from '../../types';
 
@@ -64,6 +65,8 @@ export function SettingsPage() {
           </button>
         </Card>
       </div>
+
+      <NotificationsSection />
 
       <div>
         <SectionTitle>المواقيت</SectionTitle>
