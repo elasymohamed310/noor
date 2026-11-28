@@ -6,16 +6,18 @@ export interface Occasion {
   month: number;
   day: number;
   note?: string;
+  /** scholars differ on the status of this occasion; shown with a label, the date is still listed */
+  disputed?: boolean;
 }
 
 export const OCCASIONS: Occasion[] = [
   { id: 'new-year', name: 'رأس السنة الهجرية', month: 1, day: 1 },
   { id: 'ashura', name: 'يوم عاشوراء', month: 1, day: 10, note: 'صيام' },
-  { id: 'mawlid', name: 'المولد النبوي', month: 3, day: 12 },
-  { id: 'isra', name: 'الإسراء والمعراج', month: 7, day: 27 },
-  { id: 'mid-shaban', name: 'ليلة النصف من شعبان', month: 8, day: 15 },
+  { id: 'mawlid', name: 'المولد النبوي', month: 3, day: 12, disputed: true },
+  { id: 'isra', name: 'الإسراء والمعراج', month: 7, day: 27, disputed: true },
+  { id: 'mid-shaban', name: 'ليلة النصف من شعبان', month: 8, day: 15, disputed: true },
   { id: 'ramadan', name: 'أول رمضان', month: 9, day: 1 },
-  { id: 'qadr', name: 'ليلة القدر (المرجّحة)', month: 9, day: 27 },
+  { id: 'qadr', name: 'ليلة القدر (المرجّحة)', month: 9, day: 27, disputed: true },
   { id: 'fitr', name: 'عيد الفطر', month: 10, day: 1 },
   { id: 'arafah', name: 'يوم عرفة', month: 12, day: 9, note: 'صيام لغير الحاج' },
   { id: 'adha', name: 'عيد الأضحى', month: 12, day: 10 },
@@ -100,3 +102,5 @@ export function nextFastingDays(from: Date, offsetDays = 0) {
   }
   return { weekdays: result, whiteDays };
 }
+
+export const DISPUTED_LABEL = 'مختلف فيها';

@@ -65,7 +65,10 @@ export function HomePage() {
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-white/20 pt-2.5 text-[12.5px] text-white/85">
             <span>{weekdayName(now)}</span>
-            <span>{hijri.text}</span>
+            <span title="تقويم أم القرى، ودار الإفتاء ممكن تختلف يوم">
+              {hijri.text}
+              <small className="ms-1 text-[10px] text-white/60">(أم القرى)</small>
+            </span>
           </div>
         </div>
       </section>
