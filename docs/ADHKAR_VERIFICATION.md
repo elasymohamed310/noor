@@ -13,19 +13,19 @@ All 97 adhkar must be checked for authenticity. Accepted: sahih, hasan, hasan li
 - Quran verses: a hadith grade does not apply to the verse text. The attached virtue or practice is cited where found.
 
 ## Results (97 items)
-- PASS (72): at least one cited grader gives sahih/hasan (or the hadith is in Bukhari/Muslim) and no cited Albani weak ruling.
+- PASS (80): at least one cited grader gives sahih/hasan (or the hadith is in Bukhari/Muslim) and no cited Albani weak ruling.
 - QURAN (7): 01-01, 01-02, 02-05, 02-06, 03-02, 03-03, 04-04
 - FAIL under the owner's grades (4): 01-06, 01-09, 01-15, 06-03
-- DISPUTED (2): 01-07, 01-08 (graders disagree, details in the worksheet)
+- DISPUTED (4): 01-07, 01-08, 06-05, 08-03 (graders disagree, details in the worksheet)
 - PARTIAL (2): 01-24, 06-04 (part of the item is grounded, part is not)
-- UNKNOWN, not grounded in this pass (10): 02-02, 02-03, 02-04, 02-07, 03-01, 04-02, 06-05, 06-11, 08-01, 08-03
+- UNKNOWN: none after the second pass. Every item has at least one dorar ruling or is a Quran verse.
 
 ### Items to flag to the owner
 - 01-06 (ashhaduka, Abu Dawud 5078): Albani weak. Ibn Baz grades a close version hasan.
 - 01-09 (hasbiya Allah, 7x): Albani weak/munkar as a Prophetic hadith. Ibn Baz: authentic as a saying of Abu al-Darda (mawquf).
 - 01-15 (asbahna wa asbah al-mulk lillahi rabb al-alamin): Albani and Shuaib weak (Abu Dawud 5084). Ibn al-Qayyim hasan.
 - 06-03 (bismillah walajna): Albani weak (Abu Dawud 5096). Ibn Baz hasan.
-- 01-07, 01-08: graders disagree (see worksheet).
+- 01-07, 01-08, 06-05, 08-03: graders disagree (06-05: Albani retracted part of his sahih grading; 08-03: Tirmidhi gharib, Mundhiri/Dumyati hasan, Ibn Baz/Ibn Rajab weak).
 - 01-24: the "10 times morning and evening" count not grounded.
 - 06-04: right-foot part not grounded. 05-10: app wording may be composite, not compared word by word.
 
