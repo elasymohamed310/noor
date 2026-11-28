@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
@@ -15,6 +15,7 @@ const LONG_PRESS_MS = 450;
 
 export function SurahPage() {
   const { surah } = useParams();
+  const { hash } = useLocation();
   const { data, loading, error } = useQuran();
   const fontPx = useSettings((s) => s.fontPx);
   const setFontPx = useSettings((s) => s.setFontPx);
@@ -44,6 +45,13 @@ export function SurahPage() {
       node.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
   }, [audio.ayah]);
+
+  useEffect(() => {
+    const m = /^#a(\d+)$/.exec(hash);
+    if (!m || !data) return;
+    const node = ayahRefs.current[Number(m[1]) - 1];
+    if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center' });
+  }, [hash, data]);
 
   const notify = (message: string) => {
     setToast(message);
@@ -131,8 +139,18 @@ export function SurahPage() {
       )}
 
       <div className="rounded-[18px] border border-line bg-card p-4 shadow-[var(--shadow-card)]">
-        <p className="select-none text-right leading-[2.1]" style={{ fontSize: fontPx }}>
-          {current.ayahs.map((text, i) => {
+        {Array.from({ length: Math.ceil(current.ayahs.length / 25) }, (_, c) => c).map((chunk) => (
+        <p
+          key={chunk}
+          className="select-none text-right leading-[2.1]"
+          style={{
+            fontSize: fontPx,
+            contentVisibility: 'auto',
+            containIntrinsicSize: `auto ${Math.round(fontPx * 2.1 * 14)}px`,
+          }}
+        >
+          {current.ayahs.slice(chunk * 25, chunk * 25 + 25).map((text, j) => {
+            const i = chunk * 25 + j;
             const ayahNo = i + 1;
             const isMarked = lastRead?.surah === current.n && lastRead?.ayah === ayahNo;
             const isBookmarked = bookmarks.some((b) => b.surah === current.n && b.ayah === ayahNo);
@@ -164,6 +182,7 @@ export function SurahPage() {
             );
           })}
         </p>
+        ))}
       </div>
 
       <div className="flex items-center justify-between gap-2 rounded-[14px] border border-line bg-card px-3 py-2">

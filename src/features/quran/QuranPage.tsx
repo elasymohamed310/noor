@@ -152,6 +152,23 @@ export function QuranPage() {
         <p className="rounded-[16px] bg-card p-4 text-center text-[13px] text-muted">مفيش سورة بالاسم ده</p>
       )}
 
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          to="/mushaf/1"
+          className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 text-[12.5px] text-accent"
+        >
+          <Icon name="book" size={15} />
+          المصحف بالصفحات
+        </Link>
+        <Link
+          to="/khatma"
+          className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 text-[12.5px] text-accent"
+        >
+          <Icon name="bookmark" size={15} />
+          الختمة والورد
+        </Link>
+      </div>
+
       <Link
         to="/bookmarks"
         className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 text-[12.5px] text-accent"

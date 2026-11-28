@@ -27,7 +27,24 @@ interface TasbihState {
   day: string;
 }
 
+export interface Khatma {
+  startedAt: string;
+  targetDays: number;
+  read: number[];
+  log: Record<string, number>;
+  completed: number;
+}
+
 interface SettingsState {
+  mushafPage: number;
+  khatma: Khatma | null;
+  setMushafPage: (page: number) => void;
+  startKhatma: (targetDays: number) => void;
+  setKhatmaDays: (targetDays: number) => void;
+  markPageRead: (page: number) => void;
+  unmarkPageRead: (page: number) => void;
+  finishKhatma: () => void;
+  stopKhatma: () => void;
   theme: ThemeMode;
   city: City;
   fontPx: number;
@@ -94,6 +111,46 @@ export const useSettings = create<SettingsState>()(
       reciter: DEFAULT_RECITER,
       repeat: 1,
       downloaded: {},
+      mushafPage: 1,
+      khatma: null,
+      setMushafPage: (mushafPage) => set({ mushafPage }),
+      startKhatma: (targetDays) =>
+        set({ khatma: { startedAt: todayKey(), targetDays, read: [], log: {}, completed: 0 } }),
+      setKhatmaDays: (targetDays) =>
+        set((state) => (state.khatma ? { khatma: { ...state.khatma, targetDays } } : {})),
+      markPageRead: (page) =>
+        set((state) => {
+          const k = state.khatma;
+          if (!k || k.read.includes(page)) return {};
+          const day = todayKey();
+          return {
+            khatma: { ...k, read: [...k.read, page], log: { ...k.log, [day]: (k.log[day] ?? 0) + 1 } },
+          };
+        }),
+      unmarkPageRead: (page) =>
+        set((state) => {
+          const k = state.khatma;
+          if (!k || !k.read.includes(page)) return {};
+          const day = todayKey();
+          const log = { ...k.log };
+          if (log[day]) log[day] = Math.max(0, log[day] - 1);
+          return { khatma: { ...k, read: k.read.filter((p) => p !== page), log } };
+        }),
+      finishKhatma: () =>
+        set((state) =>
+          state.khatma
+            ? {
+                khatma: {
+                  ...state.khatma,
+                  startedAt: todayKey(),
+                  read: [],
+                  log: {},
+                  completed: state.khatma.completed + 1,
+                },
+              }
+            : {},
+        ),
+      stopKhatma: () => set({ khatma: null }),
 
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => {

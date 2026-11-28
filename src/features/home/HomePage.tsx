@@ -15,6 +15,8 @@ const QUICK: { to: string; label: string; icon: IconName; hint: string }[] = [
   { to: '/qibla', label: 'القبلة', icon: 'compass', hint: 'اتجاه الكعبة' },
   { to: '/tasbih', label: 'السبحة', icon: 'clock', hint: 'عداد وورد' },
   { to: '/calendar', label: 'التقويم', icon: 'sun', hint: 'مناسبات وصيام' },
+  { to: '/mushaf/1', label: 'المصحف صفحات', icon: 'book', hint: '٦٠٤ صفحة' },
+  { to: '/khatma', label: 'الختمة', icon: 'bookmark', hint: 'ورد يومي' },
   { to: '/times', label: 'مواقيت الشهر', icon: 'moon', hint: 'جدول كامل' },
 ];
 
