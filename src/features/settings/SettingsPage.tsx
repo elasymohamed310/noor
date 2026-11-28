@@ -165,7 +165,7 @@ export function SettingsPage() {
         <Card className="flex items-center justify-between">
           <div>
             <p className="text-[13px]">تعديل يوم الهجري</p>
-            <p className="text-[11px] text-muted">لمطابقة إعلان دار الإفتاء</p>
+            <p className="text-[11px] text-muted">التاريخ على تقويم أم القرى، ودار الإفتاء ممكن تختلف يوم. عدّل هنا لمطابقة إعلانها</p>
           </div>
           <div className="flex items-center gap-2">
             {[-1, 0, 1].map((value) => (

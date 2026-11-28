@@ -4,7 +4,7 @@ import { Card } from '../../components/ui/Card';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { HIJRI_MONTHS, hijriNumbers, weekdayName } from '../../lib/hijri';
-import { nextFastingDays, occasionsInMonth, upcomingOccasions } from '../../lib/occasions';
+import { DISPUTED_LABEL, nextFastingDays, occasionsInMonth, upcomingOccasions } from '../../lib/occasions';
 import { useSettings } from '../../app/store';
 
 const WEEKDAYS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
@@ -122,6 +122,7 @@ export function CalendarPage() {
             <p key={item.id + item.date.toISOString()} className="text-[12px] text-muted">
               <span className="text-ink">{toArabicDigits(item.date.getDate())} {monthLabel.split(' ')[0]}</span> ·{' '}
               {item.name} {item.note ? `(${item.note})` : ''}
+              {item.disputed && <span className="text-gold"> ({DISPUTED_LABEL})</span>}
             </p>
           ))}
         </Card>
@@ -131,14 +132,17 @@ export function CalendarPage() {
         <p className="text-[12.5px] font-semibold">الجاي</p>
         {upcoming.map((item) => (
           <div key={item.id + item.date.toISOString()} className="flex items-center justify-between text-[12px]">
-            <span>{item.name}</span>
+            <span>
+              {item.name}
+              {item.disputed && <span className="text-[10.5px] text-gold"> ({DISPUTED_LABEL})</span>}
+            </span>
             <span className="text-muted">
               {item.daysAway === 0 ? 'النهارده' : `فاضل ${toArabicDigits(item.daysAway)} يوم`}
             </span>
           </div>
         ))}
         <p className="pt-1 text-[10.5px] leading-relaxed text-muted">
-          التواريخ تقديرية على تقويم أم القرى؛ رمضان والعيدين بيتأكدوا برؤية الهلال.
+          التواريخ تقديرية على تقويم أم القرى؛ رمضان والعيدين بيتأكدوا برؤية الهلال، ودار الإفتاء المصرية ممكن تختلف يوم. تقدر تعدّل اليوم من الإعدادات. المناسبات اللي عليها "مختلف فيها" العلماء مختلفين في حكمها، والتطبيق بيعرض تاريخها بس.
         </p>
       </Card>
 
