@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
-import { TAFSIR_EDITIONS, entryFor, useTafsir, type TafsirEdition } from './useTafsir';
+import { TAFSIR_EDITIONS, entryFor, isKnownMissing, useTafsir, type TafsirEdition } from './useTafsir';
 
 interface Props {
   surah: number;
@@ -15,7 +15,7 @@ interface Props {
 export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props) {
   const [edition, setEdition] = useState<TafsirEdition>('muntakhab');
   const { data, loading, error } = useTafsir(edition, surah);
-  const entry = entryFor(data, ayah);
+  const entry = entryFor(data, ayah, { missing: isKnownMissing(edition, surah, ayah) });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -84,7 +84,7 @@ export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props
           {!loading && !error && !entry && (
             <div className="py-6 text-center">
               <p className="text-[13px] text-muted">
-                مفيش تفسير للآية دي في {TAFSIR_EDITIONS.find((e) => e.id === edition)?.label}.
+                المصدر مفيهوش تفسير لهذه الآية في {TAFSIR_EDITIONS.find((e) => e.id === edition)?.label}.
               </p>
               <p className="mt-1 text-[12px] text-accent">جرّب تبويب الوسيط أو الميسر.</p>
             </div>

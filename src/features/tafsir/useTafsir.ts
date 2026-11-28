@@ -43,9 +43,24 @@ export function useTafsir(edition: TafsirEdition, surah: number) {
   return { data, error, loading: !data && !error };
 }
 
+/**
+ * Ayahs where the edition has no entry and the nearest earlier entry does NOT
+ * cover them (checked in docs/PHASE_6_CONTENT_VERIFICATION.md): showing the earlier
+ * ayah's text would be the explanation of a different ayah.
+ */
+export const KNOWN_MISSING: Record<TafsirEdition, string[]> = {
+  muntakhab: ['17:95'],
+  muyassar: [],
+  wasit: [],
+};
+
+export function isKnownMissing(edition: TafsirEdition, surah: number, ayah: number): boolean {
+  return KNOWN_MISSING[edition].includes(`${surah}:${ayah}`);
+}
+
 /** The entry for an ayah, or the nearest earlier entry that the source covers. */
-export function entryFor(map: TafsirEntryMap | null, ayah: number) {
-  if (!map) return null;
+export function entryFor(map: TafsirEntryMap | null, ayah: number, known?: { missing: boolean }) {
+  if (!map || known?.missing) return null;
   if (map[ayah]) return { text: map[ayah], exact: true, sourceAyah: ayah };
   const earlier = Object.keys(map)
     .map(Number)
