@@ -4,6 +4,7 @@ import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
 import type { AdhkarSection } from '../../types';
 import { useShareImage } from '../share/ShareImage';
+import { RULING_LABELS, rulingFlag } from '../../lib/adhkarRulings';
 
 interface Row {
   id: string;
@@ -83,6 +84,11 @@ export function AdhkarPage() {
     return (
       <li key={row.id} className="rounded-[14px] bg-bg p-3">
         <p className="text-[14.5px] leading-[2]">{row.text}</p>
+        {!row.custom && rulingFlag(row.sectionIndex, row.itemIndex) && (
+          <p className="mt-1 rounded-[10px] bg-gold/10 p-2 text-[11.5px] leading-relaxed text-gold">
+            {RULING_LABELS[rulingFlag(row.sectionIndex, row.itemIndex)!]}
+          </p>
+        )}
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-[11px] text-muted">
             {row.count > 1 ? `تتقال ${toArabicDigits(row.count)} مرات` : 'تتقال مرة'}
