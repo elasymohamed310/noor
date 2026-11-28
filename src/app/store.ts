@@ -1,0 +1,170 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { City, PrayerKey, ThemeMode } from '../types';
+import { DEFAULT_RECITER } from '../lib/reciters';
+
+type Adjustments = Record<PrayerKey, number>;
+
+const NO_ADJUSTMENTS: Adjustments = {
+  fajr: 0,
+  sunrise: 0,
+  dhuhr: 0,
+  asr: 0,
+  maghrib: 0,
+  isha: 0,
+};
+
+export interface CustomDhikr {
+  id: string;
+  text: string;
+  count: number;
+}
+
+interface TasbihState {
+  count: number;
+  total: number;
+  target: number;
+  day: string;
+}
+
+interface SettingsState {
+  theme: ThemeMode;
+  city: City;
+  fontPx: number;
+  method: string;
+  madhab: 'shafi' | 'hanafi';
+  hijriOffset: number;
+  adjustments: Adjustments;
+  lastRead: { surah: number; ayah: number } | null;
+  bookmarks: { surah: number; ayah: number; at: number }[];
+  adhkarDay: string;
+  adhkarProgress: Record<string, number>;
+  favorites: string[];
+  custom: CustomDhikr[];
+  tasbih: TasbihState;
+  reciter: string;
+  repeat: number;
+  downloaded: Record<string, number>;
+  setTheme: (theme: ThemeMode) => void;
+  toggleTheme: () => void;
+  setCity: (city: City) => void;
+  setFontPx: (px: number) => void;
+  setMethod: (method: string) => void;
+  setMadhab: (madhab: 'shafi' | 'hanafi') => void;
+  setHijriOffset: (offset: number) => void;
+  setAdjustment: (key: PrayerKey, minutes: number) => void;
+  resetAdjustments: () => void;
+  setLastRead: (pos: { surah: number; ayah: number } | null) => void;
+  toggleBookmark: (pos: { surah: number; ayah: number }) => void;
+  countDhikr: (id: string) => void;
+  resetDhikr: (id: string) => void;
+  toggleFavorite: (id: string) => void;
+  addCustom: (text: string, count: number) => void;
+  removeCustom: (id: string) => void;
+  countTasbih: () => void;
+  resetTasbih: () => void;
+  setTasbihTarget: (target: number) => void;
+  setReciter: (reciter: string) => void;
+  setRepeat: (repeat: number) => void;
+  markDownloaded: (key: string, ayahs: number) => void;
+  clearDownloaded: (key: string) => void;
+}
+
+export const DEFAULT_CITY: City = { name: 'القاهرة', lat: 30.0444, lng: 31.2357 };
+
+export const todayKey = () => new Date().toISOString().slice(0, 10);
+
+export const useSettings = create<SettingsState>()(
+  persist(
+    (set) => ({
+      theme: 'auto',
+      city: DEFAULT_CITY,
+      fontPx: 26,
+      method: 'egyptian',
+      madhab: 'shafi',
+      hijriOffset: 0,
+      adjustments: NO_ADJUSTMENTS,
+      lastRead: null,
+      bookmarks: [],
+      adhkarDay: todayKey(),
+      adhkarProgress: {},
+      favorites: [],
+      custom: [],
+      tasbih: { count: 0, total: 0, target: 33, day: todayKey() },
+      reciter: DEFAULT_RECITER,
+      repeat: 1,
+      downloaded: {},
+
+      setTheme: (theme) => set({ theme }),
+      toggleTheme: () => {
+        const isDark = document.documentElement.dataset.theme === 'dark';
+        set({ theme: isDark ? 'light' : 'dark' });
+      },
+      setCity: (city) => set({ city }),
+      setFontPx: (fontPx) => set({ fontPx }),
+      setMethod: (method) => set({ method }),
+      setMadhab: (madhab) => set({ madhab }),
+      setHijriOffset: (hijriOffset) => set({ hijriOffset }),
+      setAdjustment: (key, minutes) =>
+        set((state) => ({ adjustments: { ...state.adjustments, [key]: minutes } })),
+      resetAdjustments: () => set({ adjustments: NO_ADJUSTMENTS }),
+      setLastRead: (lastRead) => set({ lastRead }),
+      toggleBookmark: ({ surah, ayah }) =>
+        set((state) => {
+          const exists = state.bookmarks.some((b) => b.surah === surah && b.ayah === ayah);
+          return {
+            bookmarks: exists
+              ? state.bookmarks.filter((b) => !(b.surah === surah && b.ayah === ayah))
+              : [{ surah, ayah, at: Date.now() }, ...state.bookmarks],
+          };
+        }),
+
+      countDhikr: (id) =>
+        set((state) => {
+          const day = todayKey();
+          const progress = state.adhkarDay === day ? { ...state.adhkarProgress } : {};
+          progress[id] = (progress[id] ?? 0) + 1;
+          return { adhkarDay: day, adhkarProgress: progress };
+        }),
+      resetDhikr: (id) =>
+        set((state) => {
+          const progress = { ...state.adhkarProgress };
+          delete progress[id];
+          return { adhkarProgress: progress };
+        }),
+      toggleFavorite: (id) =>
+        set((state) => ({
+          favorites: state.favorites.includes(id)
+            ? state.favorites.filter((f) => f !== id)
+            : [id, ...state.favorites],
+        })),
+      addCustom: (text, count) =>
+        set((state) => ({
+          custom: [{ id: `c${Date.now()}`, text, count }, ...state.custom],
+        })),
+      removeCustom: (id) => set((state) => ({ custom: state.custom.filter((c) => c.id !== id) })),
+
+      countTasbih: () =>
+        set((state) => {
+          const day = todayKey();
+          const base = state.tasbih.day === day ? state.tasbih : { ...state.tasbih, count: 0, day };
+          return {
+            tasbih: { ...base, count: base.count + 1, total: base.total + 1, day },
+          };
+        }),
+      resetTasbih: () => set((state) => ({ tasbih: { ...state.tasbih, count: 0 } })),
+      setTasbihTarget: (target) => set((state) => ({ tasbih: { ...state.tasbih, target } })),
+      setReciter: (reciter) => set({ reciter }),
+      setRepeat: (repeat) => set({ repeat }),
+      markDownloaded: (key, ayahs) =>
+        set((state) => ({ downloaded: { ...state.downloaded, [key]: ayahs } })),
+      clearDownloaded: (key) =>
+        set((state) => {
+          const next = { ...state.downloaded };
+          delete next[key];
+          return { downloaded: next };
+        }),
+    }),
+    { name: 'noor-settings', version: 4 },
+  ),
+);

@@ -1,0 +1,50 @@
+import { useEffect } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { AppShell } from './components/layout/AppShell';
+import { HomePage } from './features/home/HomePage';
+import { QuranPage } from './features/quran/QuranPage';
+import { SurahPage } from './features/quran/SurahPage';
+import { BookmarksPage } from './features/quran/BookmarksPage';
+import { TasbihPage } from './features/tasbih/TasbihPage';
+import { CalendarPage } from './features/calendar/CalendarPage';
+import { AdhkarPage } from './features/adhkar/AdhkarPage';
+import { QiblaPage } from './features/qibla/QiblaPage';
+import { SettingsPage } from './features/settings/SettingsPage';
+import { MonthTimesPage } from './features/times/MonthTimesPage';
+import { useSettings } from './app/store';
+
+function useTheme() {
+  const theme = useSettings((s) => s.theme);
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const resolved = theme === 'auto' ? (media.matches ? 'dark' : 'light') : theme;
+      document.documentElement.dataset.theme = resolved;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#12433d' : '#0f766e');
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [theme]);
+}
+
+export default function App() {
+  useTheme();
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<HomePage />} />
+        <Route path="quran" element={<QuranPage />} />
+        <Route path="quran/:surah" element={<SurahPage />} />
+        <Route path="bookmarks" element={<BookmarksPage />} />
+        <Route path="adhkar" element={<AdhkarPage />} />
+        <Route path="qibla" element={<QiblaPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="times" element={<MonthTimesPage />} />
+        <Route path="tasbih" element={<TasbihPage />} />
+        <Route path="calendar" element={<CalendarPage />} />
+      </Route>
+    </Routes>
+  );
+}

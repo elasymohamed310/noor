@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f6f7f4;
+  --card: #ffffff;
+  --text: #15201c;
+  --muted: #6b7a73;
+  --line: #e4e8e3;
+  --accent: #0f766e;
+  --accent-deep: #0b5f58;
+  --accent-soft: #e6f2ef;
+  --gold: #b4894a;
+  --danger: #b91c1c;
+  --shadow-card: 0 1px 2px rgba(16, 32, 28, 0.06), 0 6px 18px rgba(16, 32, 28, 0.05);
+}
+
+[data-theme="dark"] {
+  --bg: #0e1512;
+  --card: #151f1b;
+  --text: #e8efea;
+  --muted: #93a39b;
+  --line: #22302a;
+  --accent: #2dd4bf;
+  --accent-deep: #12433d;
+  --accent-soft: #12312c;
+  --gold: #d3a86a;
+  --danger: #f87171;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-soft: var(--accent-soft);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --font-sans: "Noto Kufi Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+  --radius-card: 18px;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.7;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button {
+  font-family: inherit;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.fade-up {
+  animation: fade-up 0.28s ease both;
+}

@@ -1,0 +1,284 @@
+import { useState } from 'react';
+import { Card, SectionTitle } from '../../components/ui/Card';
+import { Icon } from '../../components/ui/Icon';
+import { toArabicDigits } from '../../lib/format';
+import { METHODS, PRAYER_LABELS, PRAYER_ORDER } from '../../lib/prayer';
+import { useSettings } from '../../app/store';
+import { RECITERS } from '../../lib/reciters';
+import { CityPicker } from '../location/CityPicker';
+import type { ThemeMode } from '../../types';
+
+const REPEAT_LABELS: Record<number, string> = {
+  1: 'مرة',
+  2: 'مرتين',
+  3: '٣ مرات',
+  5: 'خمس مرات',
+};
+
+const THEMES: { id: ThemeMode; label: string }[] = [
+  { id: 'light', label: 'فاتح' },
+  { id: 'dark', label: 'غامق' },
+  { id: 'auto', label: 'تلقائي' },
+];
+
+export function SettingsPage() {
+  const {
+    theme,
+    city,
+    fontPx,
+    method,
+    madhab,
+    hijriOffset,
+    adjustments,
+    setTheme,
+    setFontPx,
+    setMethod,
+    setMadhab,
+    setHijriOffset,
+    setAdjustment,
+    resetAdjustments,
+    reciter,
+    repeat,
+    setReciter,
+    setRepeat,
+  } = useSettings();
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  return (
+    <div className="fade-up space-y-3">
+      <div>
+        <SectionTitle>المدينة</SectionTitle>
+        <Card className="flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[14px] font-semibold">{city.name}</p>
+            <p className="num text-[11px] text-muted">
+              {toArabicDigits(city.lat.toFixed(3))} · {toArabicDigits(city.lng.toFixed(3))}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            className="rounded-[12px] border border-line px-3 py-2 text-[12.5px] text-accent"
+          >
+            تغيير
+          </button>
+        </Card>
+      </div>
+
+      <div>
+        <SectionTitle>المواقيت</SectionTitle>
+        <Card className="space-y-3">
+          <label className="block">
+            <span className="mb-1 block text-[12.5px] text-muted">طريقة الحساب</span>
+            <select
+              value={method}
+              onChange={(e) => setMethod(e.target.value)}
+              className="w-full rounded-[12px] border border-line bg-bg px-3 py-2.5 text-[13.5px]"
+            >
+              {METHODS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div>
+            <span className="mb-1 block text-[12.5px] text-muted">مذهب وقت العصر</span>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: 'shafi', label: 'الجمهور (شافعي)' },
+                  { id: 'hanafi', label: 'الحنفي' },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setMadhab(option.id)}
+                  className={
+                    'rounded-[12px] border px-3 py-2 text-[12.5px] ' +
+                    (madhab === option.id
+                      ? 'border-accent bg-accent-soft font-semibold text-accent'
+                      : 'border-line text-muted')
+                  }
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <span className="text-[12.5px] text-muted">تعديل يدوي بالدقايق</span>
+              <button type="button" onClick={resetAdjustments} className="text-[11.5px] text-accent">
+                صفّر الكل
+              </button>
+            </div>
+            <ul className="divide-y divide-line rounded-[12px] border border-line">
+              {PRAYER_ORDER.filter((key) => key !== 'sunrise').map((key) => (
+                <li key={key} className="flex items-center justify-between px-3 py-1.5">
+                  <span className="text-[13px]">{PRAYER_LABELS[key]}</span>
+                  <span className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label={'أنقص ' + PRAYER_LABELS[key]}
+                      onClick={() => setAdjustment(key, Math.max(-30, adjustments[key] - 1))}
+                      className="grid h-7 w-7 place-items-center rounded-[9px] border border-line text-[15px] leading-none"
+                    >
+                      −
+                    </button>
+                    <span className="num w-8 text-center text-[12.5px]">
+                      {toArabicDigits(adjustments[key] > 0 ? `+${adjustments[key]}` : adjustments[key])}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={'زوّد ' + PRAYER_LABELS[key]}
+                      onClick={() => setAdjustment(key, Math.min(30, adjustments[key] + 1))}
+                      className="grid h-7 w-7 place-items-center rounded-[9px] border border-line text-[15px] leading-none"
+                    >
+                      +
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+      </div>
+
+      <div>
+        <SectionTitle>التاريخ الهجري</SectionTitle>
+        <Card className="flex items-center justify-between">
+          <div>
+            <p className="text-[13px]">تعديل يوم الهجري</p>
+            <p className="text-[11px] text-muted">لمطابقة إعلان دار الإفتاء</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {[-1, 0, 1].map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setHijriOffset(value)}
+                className={
+                  'num grid h-8 w-8 place-items-center rounded-[10px] border text-[12.5px] ' +
+                  (hijriOffset === value
+                    ? 'border-accent bg-accent-soft font-semibold text-accent'
+                    : 'border-line text-muted')
+                }
+              >
+                {value === 0 ? '٠' : toArabicDigits(value > 0 ? `+${value}` : value)}
+              </button>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      <div>
+        <SectionTitle>المظهر</SectionTitle>
+        <Card className="space-y-3">
+          <div className="grid grid-cols-3 gap-2">
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTheme(t.id)}
+                className={
+                  'rounded-[12px] border px-3 py-2 text-[13px] ' +
+                  (theme === t.id
+                    ? 'border-accent bg-accent-soft font-semibold text-accent'
+                    : 'border-line text-muted')
+                }
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div>
+            <div className="mb-1 flex items-center justify-between text-[13px]">
+              <span>حجم خط المصحف</span>
+              <span className="num text-muted">{toArabicDigits(fontPx)}</span>
+            </div>
+            <input
+              type="range"
+              min={20}
+              max={44}
+              step={1}
+              value={fontPx}
+              onChange={(e) => setFontPx(Number(e.target.value))}
+              className="w-full accent-[var(--accent)]"
+            />
+          </div>
+        </Card>
+      </div>
+
+            <div>
+        <SectionTitle>الاستماع</SectionTitle>
+        <Card className="space-y-3">
+          <div>
+            <span className="mb-1 block text-[12.5px] text-muted">القارئ</span>
+            <div className="space-y-1.5">
+              {RECITERS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setReciter(item.id)}
+                  className={
+                    'flex w-full items-center justify-between rounded-[12px] border px-3 py-2 text-[13px] ' +
+                    (reciter === item.id
+                      ? 'border-accent bg-accent-soft font-semibold text-accent'
+                      : 'border-line text-ink')
+                  }
+                >
+                  <span>{item.name}</span>
+                  <span className="text-[11px] text-muted">{item.note}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <span className="mb-1 block text-[12.5px] text-muted">تكرار الآية</span>
+            <div className="flex gap-2">
+              {[1, 2, 3, 5].map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setRepeat(value)}
+                  className={
+                    'num flex-1 rounded-[11px] border px-2 py-1.5 text-[12px] ' +
+                    (repeat === value
+                      ? 'border-accent bg-accent-soft font-semibold text-accent'
+                      : 'border-line text-muted')
+                  }
+                >
+                  {REPEAT_LABELS[value]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <p className="text-[11px] leading-relaxed text-muted">
+            الصوت بيتحمّل من الإنترنت وقت التشغيل، ولو حمّلت سورة بتبقى متاحة أوفلاين.
+          </p>
+        </Card>
+      </div>
+
+<div>
+        <SectionTitle>عن التطبيق</SectionTitle>
+  
+      <Card className="space-y-1 text-[12.5px] text-muted">
+          <p className="flex items-center gap-1.5">
+            <Icon name="clock" size={14} />
+            المواقيت بتوقيت جهازك، محسوبة لإحداثيات المدينة المختارة.
+          </p>
+          <p>القرآن بالرسم العثماني، المنتخب والميسر والوسيط، أذكار حصن المسلم، أذان نصر الدين طوبار.</p>
+          <p>الاستخدام شخصي. الحقوق لأصحابها.</p>
+        </Card>
+      </div>
+
+      {pickerOpen && <CityPicker onClose={() => setPickerOpen(false)} />}
+    </div>
+  );
+}
