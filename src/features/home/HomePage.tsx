@@ -65,9 +65,9 @@ export function HomePage() {
             <span className="text-[16px] text-white/90">{formatClock(next.slot.at)}</span>
             {next.tomorrow && <span className="text-[12px] text-white/90">بكرة</span>}
           </div>
-          <div className="num mt-2 text-[34px] font-bold tracking-wide" dir="ltr">
-            {cd.text}
-            <small className="ms-1.5 text-[12px] font-normal text-white/90">فاضل</small>
+          <div className="num mt-2 flex items-baseline gap-1.5 text-[34px] font-bold tracking-wide">
+            <small className="text-[12px] font-normal text-white/90">فاضل</small>
+            <span dir="ltr">{cd.text}</span>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-white/20 pt-2.5 text-[12.5px] text-white/90">
             <span>{weekdayName(now)}</span>
