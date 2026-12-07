@@ -55,7 +55,7 @@ export function QuranPage() {
               clear();
             }}
             className={
-              'flex-1 rounded-[11px] px-3 py-1.5 text-[12.5px] ' +
+              'flex-1 min-h-[44px] rounded-[11px] px-3 py-1.5 text-[12.5px] ' +
               (mode === tab.id ? 'bg-accent-soft font-semibold text-accent' : 'text-muted')
             }
           >
@@ -165,14 +165,14 @@ export function QuranPage() {
       <div className="grid grid-cols-2 gap-2">
         <Link
           to="/mushaf/1"
-          className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 text-[12.5px] text-accent"
+          className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 min-h-[44px] text-[12.5px] text-accent"
         >
           <Icon name="book" size={15} />
           المصحف بالصفحات
         </Link>
         <Link
           to="/khatma"
-          className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 text-[12.5px] text-accent"
+          className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 min-h-[44px] text-[12.5px] text-accent"
         >
           <Icon name="bookmark" size={15} />
           الختمة والورد
@@ -181,7 +181,7 @@ export function QuranPage() {
 
       <Link
         to="/bookmarks"
-        className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 text-[12.5px] text-accent"
+        className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 min-h-[44px] text-[12.5px] text-accent"
       >
         <Icon name="bookmark" size={15} />
         العلامات المرجعية

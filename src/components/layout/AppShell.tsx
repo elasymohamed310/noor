@@ -5,10 +5,10 @@ import { BottomNav } from './BottomNav';
 
 export function AppShell() {
   return (
-    <div className="min-h-dvh bg-bg pb-28">
+    <div className="min-h-dvh overflow-x-clip bg-bg pb-[calc(78px+env(safe-area-inset-bottom))]">
       <TopBar />
-      <main className="mx-auto max-w-[560px] px-3.5 pt-3.5">
-        <Suspense fallback={<p className="p-6 text-center text-[13px] text-muted">بنحمّل…</p>}>
+      <main className="mx-auto w-full max-w-[600px] px-4 pt-4">
+        <Suspense fallback={<p className="p-6 text-center text-[var(--text-sm)] text-muted">بنحمّل…</p>}>
           <Outlet />
         </Suspense>
       </main>

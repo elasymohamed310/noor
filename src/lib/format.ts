@@ -28,8 +28,18 @@ const clock = new Intl.DateTimeFormat('ar-EG', {
   hour12: true,
 });
 
+/** LRI … PDI around the digits only. Isolating the whole string makes the
+ *  meridiem the first strong character, so the RTL paragraph flips the clock to
+ *  "ص ٦:٠٦". Isolating just the numbers keeps them left-to-right and leaves the
+ *  meridiem where an Arabic reader expects it: "٦:٠٦ ص". */
+const lri = (text: string) => `\u2066${text}\u2069`;
+
 export function formatClock(date: Date): string {
-  return clock.format(date);
+  const parts = clock.formatToParts(date);
+  const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  const time = `${pick('hour')}:${pick('minute')}`;
+  const meridiem = pick('dayPeriod');
+  return meridiem ? `${lri(time)} ${meridiem}` : lri(time);
 }
 
 export interface CountdownParts {
@@ -49,6 +59,6 @@ export function countdown(ms: number): CountdownParts {
     hours: pad(hours),
     minutes: pad(minutes),
     seconds: pad(seconds),
-    text: `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
+    text: `\u2066${pad(hours)}:${pad(minutes)}:${pad(seconds)}\u2069`,
   };
 }

@@ -136,7 +136,7 @@ export function AdhkarPage() {
               type="button"
               onClick={() => shareImage({ text: row.text, reference: row.section, kind: 'dhikr' })}
               aria-label="مشاركة كصورة"
-              className="text-muted"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted"
             >
               <Icon name="share" size={15} />
             </button>
@@ -144,7 +144,7 @@ export function AdhkarPage() {
               type="button"
               onClick={() => toggleFavorite(row.id)}
               aria-label="مفضلة"
-              className={isFav ? 'text-gold' : 'text-muted'}
+              className={'grid h-11 w-11 shrink-0 place-items-center rounded-full ' + (isFav ? 'text-gold' : 'text-muted')}
             >
               <Icon name="bookmark" size={16} />
             </button>
@@ -153,7 +153,7 @@ export function AdhkarPage() {
                 type="button"
                 onClick={() => removeCustom(row.id)}
                 aria-label="حذف"
-                className="text-muted"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted"
               >
                 <Icon name="close" size={15} />
               </button>
@@ -165,7 +165,7 @@ export function AdhkarPage() {
                 if (navigator.vibrate && (done + 1) % row.count === 0) navigator.vibrate(20);
               }}
               className={
-                'min-w-[76px] rounded-[11px] px-3 py-1.5 text-[12.5px] font-semibold ' +
+                'min-h-[44px] min-w-[76px] rounded-[11px] px-3 py-1.5 text-[12.5px] font-semibold ' +
                 (complete ? 'bg-accent text-white' : 'border border-accent/40 text-accent')
               }
             >
@@ -228,7 +228,7 @@ export function AdhkarPage() {
             type="button"
             onClick={() => setTab(item.id)}
             className={
-              'flex-1 rounded-[11px] px-3 py-1.5 text-[12.5px] ' +
+              'flex-1 min-h-[44px] rounded-[11px] px-3 py-1.5 text-[12.5px] ' +
               (tab === item.id ? 'bg-accent-soft font-semibold text-accent' : 'text-muted')
             }
           >

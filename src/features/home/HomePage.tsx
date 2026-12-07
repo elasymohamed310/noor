@@ -46,8 +46,7 @@ export function HomePage() {
 
   return (
     <div className="fade-up space-y-3.5">
-      <section className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-hero-from to-hero-to p-4 text-white shadow-[0_10px_26px_rgba(15,118,110,0.22)]">
-        <div className="absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-white/10" />
+      <section className="relative overflow-hidden rounded-[var(--radius-xl)] bg-gradient-to-br from-hero-from to-hero-to p-4 text-white shadow-[var(--shadow-2)]">
         <div className="relative">
           <div className="flex items-center justify-between text-[12.5px] text-white/90">
             <span>الصلاة الجاية</span>
@@ -67,7 +66,7 @@ export function HomePage() {
           </div>
           <div className="num mt-2 flex items-baseline gap-1.5 text-[34px] font-bold tracking-wide">
             <small className="text-[12px] font-normal text-white/90">فاضل</small>
-            <span dir="ltr">{cd.text}</span>
+            <span>{cd.text}</span>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-white/20 pt-2.5 text-[12.5px] text-white/90">
             <span>{weekdayName(now)}</span>
