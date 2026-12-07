@@ -4,7 +4,7 @@ import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
 import type { AdhkarSection } from '../../types';
 import { useShareImage } from '../share/ShareImage';
-import { RULING_LABELS, rulingFlag } from '../../lib/adhkarRulings';
+import { STATUS_LABELS, adhkarNote } from '../../lib/adhkarRulings';
 
 interface Row {
   id: string;
@@ -85,13 +85,25 @@ export function AdhkarPage() {
     const done = progress[row.id] ?? 0;
     const complete = done >= row.count;
     const isFav = favorites.includes(row.id);
+    const note = row.custom ? null : adhkarNote(row.sectionIndex, row.itemIndex);
     return (
       <li key={row.id} className="rounded-[14px] bg-bg p-3">
         <p className="text-[14.5px] leading-[2]">{row.text}</p>
-        {!row.custom && rulingFlag(row.sectionIndex, row.itemIndex) && (
-          <p className="mt-1 rounded-[10px] border border-gold/40 bg-gold/10 p-2 text-[11.5px] leading-relaxed text-ink">
-            {RULING_LABELS[rulingFlag(row.sectionIndex, row.itemIndex)!]}
-          </p>
+        {note && (
+          <details className="mt-1 rounded-[10px] border border-gold/40 bg-gold/10 p-2 text-[11.5px] leading-relaxed text-ink">
+            <summary className="cursor-pointer">{STATUS_LABELS[note.status]}</summary>
+            <div className="mt-1 space-y-1">
+              <p className="text-muted">المصدر: {note.refs.join(' ، ')}</p>
+              {note.caveat && <p>{note.caveat}</p>}
+              <ul className="space-y-0.5">
+                {note.rulings.map((r) => (
+                  <li key={`${r.who}-${r.source}`}>
+                    <span className="font-medium">{r.who}</span> — {r.source}: «{r.verdict}»
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
         )}
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-[11px] text-muted">

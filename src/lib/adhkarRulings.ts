@@ -1,36 +1,218 @@
 /**
- * Ruling flags for adhkar whose hadith ruling is weak or disputed, from
- * docs/ADHKAR_VERIFICATION.md on branch docs/phase-2b-adhkar-verification
- * (dorar.net rulings, automated text-overlap match, not scholar-reviewed).
- * Only a label is shown in the UI. The adhkar text is never changed or removed.
+ * Per-item hadith evidence for the adhkar that were unresolved (weak, or
+ * disputed between graders). Every string below is quoted from a published
+ * source that was actually read; nothing here is my own ruling, and the adhkar
+ * text itself is never changed by this module.
+ *
+ * Sources used (2026-12-07):
+ * - Dorar al-Saniyya (dorar.net) hadith encyclopedia, via its public API:
+ *   https://dorar.net/dorar_api.json?skey=<query>
+ * - IslamWeb fatwas: https://www.islamweb.net/ar/fatwa/<id>/
+ * - Hisn al-Muslim, Sa'id b. Ali b. Wahf al-Qahtani, full text as published by
+ *   the Haramain publication site: https://risala.prh.gov.sa/ar/content/51
+ *
+ * `status` is a summary of the quoted rulings, not a new ruling:
+ * - 'hasan': the cited graders accept the wording (sahih/hasan), none of the
+ *   cited graders weakens the wording shown in the app.
+ * - 'disputed': the cited published sources disagree with each other.
+ * - 'weakened': the majority of the cited graders weaken it.
+ *
  * Key: `${sectionIndex}:${itemIndex}`, both 0-based as in public/data/adhkar.json.
  */
-export type RulingFlag = 'weak' | 'disputed';
+export type AdhkarStatus = 'hasan' | 'disputed' | 'weakened';
 
-/** worksheet id -> flag (ids are 1-based "section-item") */
-const BY_WORKSHEET_ID: Record<string, RulingFlag> = {
-  '01-06': 'weak',
-  '01-09': 'weak',
-  '01-15': 'weak',
-  '06-03': 'weak',
-  '01-07': 'disputed',
-  '01-08': 'disputed',
-  '06-05': 'disputed',
-  '08-03': 'disputed',
+export interface AdhkarRuling {
+  /** the grader or body whose words are quoted */
+  who: string;
+  /** book + number, or fatwa id, where the words appear */
+  source: string;
+  /** the grading or ruling, quoted */
+  verdict: string;
+}
+
+export interface AdhkarNote {
+  status: AdhkarStatus;
+  /** where the wording itself is published */
+  refs: string[];
+  rulings: AdhkarRuling[];
+  /** an honest caveat about the wording or its attribution, when one applies */
+  caveat?: string;
+}
+
+/** worksheet id (1-based "section-item") -> note */
+const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
+  '01-06': {
+    status: 'disputed',
+    refs: ['سنن أبي داود ٥٠٦٩', 'حصن المسلم ١٠٦'],
+    rulings: [
+      { who: 'الألباني', source: 'ضعيف أبي داود ٥٠٦٩، والسلسلة الضعيفة ١٠٤١', verdict: 'ضعيف' },
+      { who: 'شعيب الأرناؤوط', source: 'تخريج سنن أبي داود ٥٠٦٩', verdict: 'حسن' },
+      { who: 'ابن باز', source: 'فتاوى نور على الدرب ٣٤/٣٠٨', verdict: 'حسن ولا بأس به' },
+      { who: 'النووي', source: 'الأذكار ١١٠', verdict: 'إسناده جيد' },
+      {
+        who: 'المنذري',
+        source: 'الترغيب والترهيب ١/٣٠٧',
+        verdict: 'لا ينزل عن درجة الحسن وقد يكون على شرط الصحيحين أو أحدهما',
+      },
+      {
+        who: 'إسلام ويب',
+        source: 'فتوى ٣٤٥٢٠',
+        verdict:
+          'فالحديث حسنٌ، حسنه ابن القيم في زاد المعاد والضياء المقدسي في المختارة، والحافظ ابن حجر، وجوّد إسناده النووي',
+      },
+    ],
+  },
+  '01-07': {
+    status: 'disputed',
+    refs: ['حصن المسلم ١٠٨'],
+    rulings: [
+      { who: 'الألباني', source: 'الكلم الطيب ٢٦', verdict: 'إسناده ضعيف' },
+      {
+        who: 'شعيب الأرناؤوط',
+        source: 'تخريج زاد المعاد ٢/٣٣٩',
+        verdict: 'فيه عبدالله بن عنبسة لم يوثقه غير ابن حبان',
+      },
+      { who: 'ابن حبان', source: 'صحيح ابن حبان ٨٦١', verdict: 'أخرجه في صحيحه' },
+      { who: 'ابن حجر العسقلاني', source: 'نتائج الأفكار ٢/٣٨٠', verdict: 'حسن' },
+      { who: 'ابن باز', source: 'مجموع فتاوى ابن باز ٢٦/٣٠', verdict: 'إسناده حسن' },
+      {
+        who: 'المنذري',
+        source: 'الترغيب والترهيب ١/٣٠٩',
+        verdict: 'إسناده صحيح أو حسن أو ما قاربهما',
+      },
+    ],
+  },
+  '01-08': {
+    status: 'hasan',
+    refs: ['سنن أبي داود ٥٠٩٠', 'حصن المسلم ١٠٩'],
+    rulings: [
+      { who: 'الألباني', source: 'صحيح أبي داود ٥٠٩٠', verdict: 'إسناده حسن' },
+      {
+        who: 'شعيب الأرناؤوط',
+        source: 'تخريج المسند ٢٠٤٣٠',
+        verdict: 'إسناده حسن في المتابعات والشواهد',
+      },
+      { who: 'ابن حجر العسقلاني', source: 'نتائج الأفكار ٢/٣٨٩', verdict: 'حسن وله شاهد' },
+      { who: 'ابن باز', source: 'مجموع فتاوى ابن باز ٢٦/٣٣', verdict: 'إسناده حسن' },
+      {
+        who: 'النسائي',
+        source: 'السنن الكبرى ١٠٣٣٢',
+        verdict: 'فيه جعفر بن ميمون، ليس بالقوي',
+      },
+    ],
+  },
+  '01-09': {
+    status: 'disputed',
+    refs: ['سنن أبي داود ٥٠٨١ — موقوفًا على أبي الدرداء', 'حصن المسلم ١١٠'],
+    rulings: [
+      {
+        who: 'إسلام ويب',
+        source: 'فتوى ١٢٦٢٣٣',
+        verdict:
+          'رواه ابن السني مرفوعاً وأبو داود موقوفاً بلفظ: من قال حين يصبح وحين يمسي: حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم... سبع مرات كفاه الله ما أهمه، صحح إسناده شعيب الأرنؤوط في تحقيق زاد المعاد',
+      },
+      {
+        who: 'شعيب الأرناؤوط',
+        source: 'تخريج سنن أبي داود ٥٠٨١',
+        verdict: 'رجاله ثقات، وفي متنه زيادة منكرة',
+      },
+      {
+        who: 'المنذري',
+        source: 'الترغيب والترهيب ١/٣٠٧',
+        verdict: 'لا ينزل عن درجة الحسن وقد يكون على شرط الصحيحين أو أحدهما',
+      },
+      { who: 'ابن باز', source: 'مجموع فتاوى ابن باز ٩/٢٩٤', verdict: 'موقوف إسناده جيد' },
+    ],
+    caveat: 'الأثر موقوف على أبي الدرداء رضي الله عنه، مش حديثًا مرفوعًا للنبي ﷺ.',
+  },
+  '01-15': {
+    status: 'disputed',
+    refs: ['سنن أبي داود ٥٠٨٤', 'حصن المسلم ١١٨'],
+    rulings: [
+      { who: 'الألباني', source: 'ضعيف أبي داود ٥٠٨٤، والسلسلة الضعيفة ٥٦٠٦', verdict: 'ضعيف' },
+      { who: 'شعيب الأرناؤوط', source: 'تخريج سنن أبي داود ٥٠٨٤', verdict: 'إسناده ضعيف' },
+      { who: 'ابن حجر العسقلاني', source: 'الفتوحات الربانية ٣/١١٥', verdict: 'غريب' },
+      {
+        who: 'النووي',
+        source: 'نقلًا عن مرقاة المفاتيح ٤/٤٨٠٨',
+        verdict: 'رواه أبو داود بإسناد ولم يضعفه',
+      },
+    ],
+  },
+  '06-03': {
+    status: 'disputed',
+    refs: ['سنن أبي داود ٥٠٩٦', 'حصن المسلم ٢٨'],
+    rulings: [
+      { who: 'الألباني', source: 'ضعيف أبي داود ٥٠٩٦، والكلم الطيب ٦٢', verdict: 'ضعيف، وقال في الكلم الطيب: منقطع' },
+      { who: 'ابن حجر العسقلاني', source: 'هداية الرواة ٣/١٣', verdict: 'حسن كما قال في المقدمة' },
+      { who: 'ابن باز', source: 'مجموع فتاوى ابن باز ٢٦/٣٥', verdict: 'إسناده حسن' },
+      {
+        who: 'المناوي',
+        source: 'كشف المناهج والتناقيح ٢/٣٣٠',
+        verdict: 'في إسناده محمد بن إسماعيل بن عياش وأبوه وفيهما مقال',
+      },
+    ],
+  },
+  '06-05': {
+    status: 'hasan',
+    refs: ['صحيح مسلم ٧١٣', 'سنن ابن ماجه ٦٣٣', 'حصن المسلم ٣٩'],
+    rulings: [
+      {
+        who: 'مسلم',
+        source: 'صحيح مسلم ٧١٣',
+        verdict:
+          'إذا دخل أحدكم المسجد فليقل: اللهم افتح لي أبواب رحمتك، وإذا خرج فليقل: اللهم إني أسألك من فضلك',
+      },
+      { who: 'الألباني', source: 'صحيح النسائي ٧٢٨', verdict: 'صحيح' },
+      {
+        who: 'ابن باز',
+        source: 'مجموع الشروح الفقهية ١٢٤/٣',
+        verdict: 'بسم الله والصلاة والسلام على رسول الله، اللهم إني أسألك من فضلك... ثابت',
+      },
+      { who: 'ابن مفلح', source: 'الآداب الشرعية ٣/٣٩٩', verdict: 'رجاله ثقات' },
+    ],
+    caveat: 'ده دعاء الخروج من المسجد (يبدأ بالرجل اليسرى)، زي ما هو في حصن المسلم ٣٩.',
+  },
+  '08-03': {
+    status: 'weakened',
+    refs: ['سنن الترمذي ٣٤٢٨ — دعاء دخول السوق'],
+    rulings: [
+      { who: 'الترمذي', source: 'سنن الترمذي ٣٤٢٨', verdict: 'غريب' },
+      {
+        who: 'الحاكم',
+        source: 'المستدرك ٢٠٠٠',
+        verdict: 'سكت عنه وقال في المقدمة: رواته ثقات احتج بمثله الشيخان أو أحدهما',
+      },
+      {
+        who: 'المنذري',
+        source: 'الترغيب والترهيب ٣/٧',
+        verdict: 'إسناده متصل حسن ورواته ثقات أثبات وفي أزهر بن سنان خلاف',
+      },
+      { who: 'الدمياطي', source: 'المتجر الرابح ٢٣٣', verdict: 'إسناده حسن' },
+      { who: 'ابن القيم', source: 'المنار المنيف ٣٣', verdict: 'معلول' },
+      { who: 'ابن رجب', source: 'جامع العلوم والحكم ٢/٣١٥', verdict: 'في إسناده ضعف' },
+      { who: 'ابن باز', source: 'مجموع تفسير ابن باز ٣/٥٠٩', verdict: 'ضعيف' },
+      { who: 'ابن عثيمين', source: 'لقاء الباب المفتوح ٧/٣٥١', verdict: 'ضعيف' },
+    ],
+    caveat: 'ده دعاء دخول السوق.',
+  },
 };
 
-export const RULING_FLAGS: Record<string, RulingFlag> = Object.fromEntries(
-  Object.entries(BY_WORKSHEET_ID).map(([id, flag]) => {
+const NOTES: Record<string, AdhkarNote> = Object.fromEntries(
+  Object.entries(BY_WORKSHEET_ID).map(([id, note]) => {
     const [s, i] = id.split('-').map(Number);
-    return [`${s - 1}:${i - 1}`, flag];
+    return [`${s - 1}:${i - 1}`, note];
   }),
 );
 
-export function rulingFlag(sectionIndex: number, itemIndex: number): RulingFlag | null {
-  return RULING_FLAGS[`${sectionIndex}:${itemIndex}`] ?? null;
+export const ADHKAR_NOTES = NOTES;
+
+export function adhkarNote(sectionIndex: number, itemIndex: number): AdhkarNote | null {
+  return NOTES[`${sectionIndex}:${itemIndex}`] ?? null;
 }
 
-export const RULING_LABELS: Record<RulingFlag, string> = {
-  weak: 'تنبيه: أغلب أحكام المحدّثين اللي لقيناها بتضعّف سند الذكر ده. النص زي ما هو، ومش مراجَع من عالم.',
-  disputed: 'تنبيه: المحدّثين مختلفين في الحكم على الذكر ده (من تصحيح لتضعيف). النص زي ما هو، ومش مراجَع من عالم.',
+export const STATUS_LABELS: Record<AdhkarStatus, string> = {
+  hasan: 'الحكم: حسن عند اللي حقّقوه — التفاصيل والمصادر تحت',
+  disputed: 'الحكم: المحدّثين مختلفين فيه — التفاصيل والمصادر تحت',
+  weakened: 'الحكم: أغلب اللي حقّقوه ضعّفوه — التفاصيل والمصادر تحت',
 };
