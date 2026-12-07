@@ -50,6 +50,17 @@ of order, an ayah split across two pages, wrong surah band count (114), wrong ba
 boundaries disagreeing with `public/data/pages.json`, or (with `--ref`) a line-type or
 line-text disagreement with the reference dataset.
 
+## Page numbers: one source of truth
+
+The first `public/data/pages.json` (commit `89170c2`) was built separately from the layout and
+disagreed with the printed pages on **56 ayahs** — for example 5:77 was 121 in the index and 120 in
+the print, 5:83 was 122 vs 121, 55:17 was 532 vs 531, 68:16 was 565 vs 564 — and on 16 juz values.
+Since `00cb659`, `scripts/build-pages.mjs` generates `pages.json` from `mushaf.json`, so the mushaf
+layout is the only source. `src/lib/pages.test.ts` compares the two ayah by ayah, `src/lib/mushaf.test.ts`
+locks every ayah to exactly one page, and search, the surah jump, the page jump field, bookmarks and
+the khatma all read that same index through `pageOfAyah`. `scripts/verify-mushaf.mjs` reports 0
+disagreements with `pages.json` today.
+
 ## Sajdah marks
 
 The prostration mark (۩) is part of the ayah text, and the page header says "بها سجدة" only on
