@@ -59,13 +59,37 @@ line-text disagreement with the reference dataset.
 - Against the reference QPC2 dataset: 9046 / 9046 line types and 8820 / 8820 line texts
   agree.
 
+## Line grouping, checked against the print
+
+Every page has exactly 15 line slots, and the grouping matches the QPC2 layout on all 604
+pages: comparing page by page against the independent QPC2 dataset gives 0 pages where the
+line count or the normalised text of any line differs.
+
+Spot checks against photographed print pages (Madinah mushaf, 15-line print) agree on page 2
+and page 50, line for line. That includes page 2 line 1, where "الٓمٓ" is not alone: the print
+puts it at the start of the first line with the rest of ayah 1 filling the line.
+
+One known difference between print editions: on page 587 the QPC2 grouping breaks the first
+line after "وَإِذَا ٱلْبِحَارُ" and puts "فُجِّرَتْ" at the start of line 2, while the older
+Madinah print keeps "فُجِّرَتْ" on line 1. The page still has 15 lines and the same text in
+the same order; only that break differs. Following the older print would need a layout
+dataset for that edition, which the current source does not provide.
+
+## Justification
+
+One flex row per printed line, words as separate spans, `justify-content: space-between`, so
+the leftover width is split into equal gaps between words. Waqf signs and standalone marks
+are attached to the word they follow instead of becoming their own flex items; splitting them
+out was what made some lines look unevenly spaced.
+
+The print also uses kashida (letter elongation) to fill lines. CSS cannot do that, and Amiri
+Quran would need a kashida-aware layout engine, so lines that the print fills by stretching
+letters are filled here by wider word gaps instead.
+
 ## Known limits
 
 - 56 ayahs sit on a different page than the repo's older `public/data/pages.json`. That file
   predates the QPC2 print and is stale for those ayahs; the mushaf view uses `mushaf.json`.
   `pages.json` is still used by the search results and by "go to ayah", so a jump there can
   land one page off for those 56 ayahs.
-- Page 587 carries 16 lines because the API groups that page's words into 16 lines where the
-  print has 15. No text is lost; the sheet grows by one line on that page only.
-- Word-by-word justification uses flex space distribution, not kashida elongation, so a few
-  short lines have wider word gaps than the printed page.
+- No kashida justification (see above), so some short lines have wider word gaps than print.

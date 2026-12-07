@@ -133,7 +133,15 @@ export function MushafPage() {
       <div key={index} className={'mline' + (centered(line) ? ' mline--center' : '')}>
         {parts.flatMap((part) => {
           const [surah, ayah, text, ends] = part;
-          const words = text.split(' ').filter(Boolean);
+          // keep standalone marks (waqf signs, sajdah marks) attached to their word,
+          // otherwise each mark becomes its own flex item and the line's gaps go uneven
+          const tokens = text.split(' ').filter(Boolean);
+          const words: string[] = [];
+          for (const token of tokens) {
+            const hasLetter = /[\u0621-\u064A\u0671\u0670]/.test(token);
+            if (!hasLetter && words.length) words[words.length - 1] += ' ' + token;
+            else words.push(token);
+          }
           return words.map((word, i) => (
             <span
               key={`${surah}-${ayah}-${i}`}
