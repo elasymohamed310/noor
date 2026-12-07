@@ -76,10 +76,16 @@ export function DownloadsPage() {
     });
     setOfflineBusy('');
     await refreshOffline();
+    // the mushaf layout is one file: counting it as "1 ملف" reads like a page, so say it plainly
+    const single = run.total === 1;
     setOfflineMsg(
       run.ok
-        ? `تمام، ${toArabicDigits(run.saved)} ملف محفوظ فعليًا أوفلاين`
-        : `وقف عند ${toArabicDigits(run.saved)} من ${toArabicDigits(run.total)} — اتأكد من النت وجرّب تاني`,
+        ? single
+          ? 'تمام، اتحفظ أوفلاين'
+          : `تمام، ${toArabicDigits(run.saved)} ملف محفوظ فعليًا أوفلاين`
+        : single
+          ? 'مش قادر أحفظه — اتأكد من النت وجرّب تاني'
+          : `وقف عند ${toArabicDigits(run.saved)} من ${toArabicDigits(run.total)} — اتأكد من النت وجرّب تاني`,
     );
   };
 
