@@ -1,6 +1,7 @@
 import { lazy, useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomePage } from './features/home/HomePage';
 import { QuranPage } from './features/quran/QuranPage';
 import { useSettings } from './app/store';
@@ -58,7 +59,8 @@ export default function App() {
   useTheme();
   useNotificationSync();
   return (
-    <Routes>
+    <ErrorBoundary>
+      <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
         <Route path="quran" element={<QuranPage />} />
@@ -74,6 +76,7 @@ export default function App() {
         <Route path="tasbih" element={<TasbihPage />} />
         <Route path="calendar" element={<CalendarPage />} />
       </Route>
-    </Routes>
+      </Routes>
+    </ErrorBoundary>
   );
 }
