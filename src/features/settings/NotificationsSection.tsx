@@ -3,6 +3,7 @@ import { Card, SectionTitle } from '../../components/ui/Card';
 import { useSettings } from '../../app/store';
 import { PRAYER_LABELS } from '../../lib/prayer';
 import {
+  DEFAULT_KHATMA,
   daysOfCoverage,
   ensurePermission,
   exactAlarmState,
@@ -21,6 +22,8 @@ const KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
 export function NotificationsSection() {
   const notif = useSettings((s) => s.notif);
   const setNotif = useSettings((s) => s.setNotif);
+  // a stored payload from before this setting existed has no khatma block
+  const khatma = notif.khatma ?? DEFAULT_KHATMA;
   const [status, setStatus] = useState<NotifResult | ''>('');
   const native = isNative();
   const sync = useSyncExternalStore(subscribeSyncStatus, getSyncStatusSnapshot);
@@ -99,6 +102,25 @@ export function NotificationsSection() {
           {row('تفعيل إشعارات الصلاة والأذكار', notif.enabled, toggleAll)}
           {row('صوت الأذان (نصر الدين طوبار)', notif.adhanSound, (v) => setNotif({ adhanSound: v }))}
           {row('أذكار الصباح والمساء', notif.adhkar, (v) => setNotif({ adhkar: v }))}
+          {row('تذكير ورد الختمة', khatma.enabled, (v) => {
+            setNotif({ khatma: { ...khatma, enabled: v } });
+            void resync();
+          })}
+          {khatma.enabled && (
+            <li className="flex min-h-[44px] items-center justify-between gap-3 px-3">
+              <span className="text-[13px]">وقت التذكير</span>
+              <input
+                type="time"
+                aria-label="وقت تذكير ورد الختمة"
+                value={khatma.time}
+                onChange={(e) => {
+                  setNotif({ khatma: { ...khatma, time: e.target.value } });
+                  void resync();
+                }}
+                className="rounded-[10px] border border-line bg-card px-2 py-1.5 text-[13px]"
+              />
+            </li>
+          )}
         </ul>
         <ul className="divide-y divide-line rounded-[12px] border border-line">
           {KEYS.map((k) =>

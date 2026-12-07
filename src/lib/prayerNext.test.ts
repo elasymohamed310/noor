@@ -36,8 +36,15 @@ describe('the next-prayer card and the daily list read the same clock', () => {
       expect(next.slot.at.getTime()).toBe(fromList.at.getTime());
       expect(next.slot.name).toBe(fromList.name);
 
-      // And the countdown must land on that very instant, not an hour off it.
-      expect(next.remaining).toBe(next.slot.at.getTime() - now.getTime());
+      // The card shows the rounded-up minute but counts down to the exact second,
+      // and the shown minute is never earlier than the real time.
+      const exactAt = pick(
+        daySlots(noonOf(now, next.tomorrow ? 1 : 0), cairo, { rounding: 'none' }),
+        next.slot.key,
+      ).at;
+      expect(next.remaining).toBe(exactAt.getTime() - now.getTime());
+      expect(next.slot.at.getTime()).toBeGreaterThanOrEqual(exactAt.getTime());
+      expect(next.slot.at.getTime() - exactAt.getTime()).toBeLessThanOrEqual(60000);
 
       // The fallback the card uses after isha: tomorrow's fajr, same instant the
       // list shows when the date rolls over.
@@ -87,6 +94,25 @@ describe('the next-prayer card and the daily list read the same clock', () => {
     }
   });
 
+  it('never shows a minute earlier than the computed time, all month long', () => {
+    for (const [year, month] of [
+      [2026, 11],
+      [2026, 3],
+      [2026, 9],
+    ] as const) {
+      const days = new Date(year, month + 1, 0).getDate();
+      for (let day = 1; day <= days; day++) {
+        const shown = daySlots(new Date(year, month, day, 12), cairo, {});
+        const exact = daySlots(new Date(year, month, day, 12), cairo, { rounding: 'none' });
+        shown.forEach((slot, i) => {
+          const gap = slot.at.getTime() - exact[i].at.getTime();
+          expect(gap, `${day}/${month + 1} ${slot.key}`).toBeGreaterThanOrEqual(0);
+          expect(gap, `${day}/${month + 1} ${slot.key}`).toBeLessThanOrEqual(60000);
+        });
+      }
+    }
+  });
+
   it('builds the month table from the same times the card shows, through both switch months', () => {
     for (const [year, month] of [
       [2026, 3],
@@ -111,7 +137,7 @@ describe('the next-prayer card and the daily list read the same clock', () => {
     expect(fajr.map((item) => Math.floor(item.id / 10))).toEqual([1, 2]);
     for (const item of fajr) {
       const day = Math.floor(item.id / 10);
-      const fromList = pick(daySlots(noonOf(now, day), cairo, {}), 'fajr');
+      const fromList = pick(daySlots(noonOf(now, day), cairo, { rounding: 'none' }), 'fajr');
       expect(item.at.getTime(), `day ${day}`).toBe(fromList.at.getTime());
     }
   });

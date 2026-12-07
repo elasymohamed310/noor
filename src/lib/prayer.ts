@@ -3,6 +3,7 @@ import {
   Coordinates,
   Madhab,
   PrayerTimes,
+  Rounding,
   type CalculationParameters,
 } from 'adhan';
 import type { City, PrayerKey, PrayerSlot } from '../types';
@@ -45,12 +46,20 @@ export interface PrayerOptions {
   madhab?: 'shafi' | 'hanafi';
   /** minutes to add per prayer, e.g. { fajr: 2, maghrib: -1 } */
   adjustments?: Partial<Record<PrayerKey, number>>;
+  /**
+   * How a computed time is cut down. 'up' (the default) rounds the display up to
+   * the next minute, so a shown time is never earlier than the real one; 'none'
+   * keeps the exact second, which is what notifications and the countdown use.
+   */
+  rounding?: 'up' | 'nearest' | 'none';
 }
 
-function buildParams({ method = 'egyptian', madhab = 'shafi', adjustments = {} }: PrayerOptions) {
+function buildParams({ method = 'egyptian', madhab = 'shafi', adjustments = {}, rounding = 'up' }: PrayerOptions) {
   const def = METHODS.find((m) => m.id === method) ?? METHODS[0];
   const params = def.build();
   params.madhab = madhab === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
+  params.rounding =
+    rounding === 'none' ? Rounding.None : rounding === 'nearest' ? Rounding.Nearest : Rounding.Up;
   params.adjustments = {
     fajr: adjustments.fajr ?? 0,
     sunrise: adjustments.sunrise ?? 0,
@@ -86,13 +95,26 @@ export interface NextPrayer {
 }
 
 export function nextPrayer(now: Date, city: City, options: PrayerOptions = {}): NextPrayer {
-  const today = daySlots(now, city, options).filter((s) => s.isPrayer);
-  const upcoming = today.find((s) => s.at.getTime() > now.getTime());
-  if (upcoming) {
-    return { slot: upcoming, tomorrow: false, remaining: upcoming.at.getTime() - now.getTime() };
+  // The card shows the rounded-up minute but counts down to the exact second, so
+  // the number on screen never promises a time that has not arrived yet.
+  const exact = (date: Date) =>
+    daySlots(date, city, { ...options, rounding: 'none' }).filter((s) => s.isPrayer);
+  const shown = (date: Date) => daySlots(date, city, options).filter((s) => s.isPrayer);
+
+  const exactToday = exact(now);
+  const index = exactToday.findIndex((s) => s.at.getTime() > now.getTime());
+  if (index >= 0) {
+    return {
+      slot: shown(now)[index],
+      tomorrow: false,
+      remaining: exactToday[index].at.getTime() - now.getTime(),
+    };
   }
   const tomorrowDate = new Date(now);
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-  const fajr = daySlots(tomorrowDate, city, options).find((s) => s.key === 'fajr')!;
-  return { slot: fajr, tomorrow: true, remaining: fajr.at.getTime() - now.getTime() };
+  return {
+    slot: shown(tomorrowDate)[0],
+    tomorrow: true,
+    remaining: exact(tomorrowDate)[0].at.getTime() - now.getTime(),
+  };
 }

@@ -8,13 +8,18 @@ export interface NotifSettings {
   /** true = Tobar adhan as the sound, false = normal short notification sound */
   adhanSound: boolean;
   adhkar: boolean;
+  /** optional khatma wird reminder: off until the user turns it on and picks a time */
+  khatma?: { enabled: boolean; time: string };
 }
+
+export const DEFAULT_KHATMA = { enabled: false, time: '20:00' };
 
 export const DEFAULT_NOTIF: NotifSettings = {
   enabled: false,
   prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
   adhanSound: true,
   adhkar: true,
+  khatma: DEFAULT_KHATMA,
 };
 
 export const CHANNEL_ADHAN = 'noor-adhan-tobar-v1';
@@ -48,7 +53,8 @@ export function buildSchedule(
   const out: PlannedNotification[] = [];
   for (let d = 0; d < days; d++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12, 0, 0);
-    const slots = daySlots(date, city, options);
+    // alarms fire at the exact computed second, not at the rounded-up display minute
+    const slots = daySlots(date, city, { ...options, rounding: 'none' });
     const at = (key: PrayerKey) => slots.find((s) => s.key === key)!.at;
     const base = d * 10;
     (['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const).forEach((key, i) => {
@@ -79,6 +85,23 @@ export function buildSchedule(
         channelId: CHANNEL_ADHKAR,
         exact: false,
       });
+    }
+    const khatma = settings.khatma ?? DEFAULT_KHATMA;
+    const [kh, km] = khatma.time.split(':').map(Number);
+    if (khatma.enabled && Number.isFinite(kh) && Number.isFinite(km)) {
+      const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), kh, km, 0, 0);
+      // never land in the same minute as the morning/evening adhkar reminder
+      const clash = out.some((n) => n.at.getTime() === at.getTime());
+      if (!clash) {
+        out.push({
+          id: base + 8,
+          at,
+          title: 'ورد الختمة',
+          body: 'افتح الختمة واقرا ورد النهارده',
+          channelId: CHANNEL_ADHKAR,
+          exact: false,
+        });
+      }
     }
   }
   return out.filter((n) => n.at.getTime() > now.getTime());

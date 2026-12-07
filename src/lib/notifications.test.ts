@@ -26,3 +26,36 @@ describe('notification schedule', () => {
     expect(plan.length).toBe(DAYS_AHEAD - 1); // today's dhuhr (12:xx) already passed at 15:00
   });
 });
+
+describe('khatma wird reminder', () => {
+  it('is off until the user turns it on', () => {
+    const plan = buildSchedule(now, cairo, {}, { ...DEFAULT_NOTIF, enabled: true });
+    expect(plan.some((n) => n.title === 'ورد الختمة')).toBe(false);
+  });
+  it('fires once a day at the minute the user picked', () => {
+    const plan = buildSchedule(now, cairo, {}, {
+      ...DEFAULT_NOTIF,
+      enabled: true,
+      adhkar: false,
+      khatma: { enabled: true, time: '21:15' },
+    });
+    const wird = plan.filter((n) => n.title === 'ورد الختمة');
+    expect(wird.length).toBe(DAYS_AHEAD);
+    expect(wird.every((n) => n.at.getHours() === 21 && n.at.getMinutes() === 15)).toBe(true);
+    expect(new Set(wird.map((n) => n.id)).size).toBe(wird.length);
+  });
+  it('never lands in the same minute as the morning or evening adhkar reminder', () => {
+    const adhkar = buildSchedule(now, cairo, {}, { ...DEFAULT_NOTIF, enabled: true });
+    const evening = adhkar.find((n) => n.title === 'أذكار المساء')!;
+    const hh = String(evening.at.getHours()).padStart(2, '0');
+    const mm = String(evening.at.getMinutes()).padStart(2, '0');
+    const plan = buildSchedule(now, cairo, {}, {
+      ...DEFAULT_NOTIF,
+      enabled: true,
+      khatma: { enabled: true, time: `${hh}:${mm}` },
+    });
+    const clash = plan.filter((n) => n.at.getTime() === evening.at.getTime());
+    expect(clash.length).toBe(1);
+    expect(clash[0].title).toBe('أذكار المساء');
+  });
+});

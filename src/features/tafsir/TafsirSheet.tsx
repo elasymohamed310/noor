@@ -37,7 +37,9 @@ export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props
             <h2 className="text-[14.5px] font-bold">
               تفسير {surahName} · آية {toArabicDigits(ayah)}
             </h2>
-            <p className="text-[11px] text-muted">اضغط على تبويب تاني لو التفسير مش موجود</p>
+            <p className="text-[11px] text-muted">
+              الطبعة: {TAFSIR_EDITIONS.find((e) => e.id === edition)?.label} · اضغط على تبويب تاني لو التفسير مش موجود
+            </p>
           </div>
           <button type="button" onClick={onClose} aria-label="إغلاق" className="grid h-11 w-11 place-items-center text-muted">
             <Icon name="close" size={18} />
@@ -77,7 +79,9 @@ export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props
             <>
               {!entry.exact && (
                 <p className="mb-2 rounded-[10px] border border-gold/40 bg-gold/10 p-2 text-[11.5px] leading-relaxed text-ink">
-                  المصدر فسّر الآية دي مع اللي قبلها (آية {toArabicDigits(entry.sourceAyah)})، وده نصه:
+                  {entry.throughAyah && entry.throughAyah > entry.sourceAyah
+                    ? `المصدر فسّر الآيات من ${toArabicDigits(entry.sourceAyah)} إلى ${toArabicDigits(entry.throughAyah)} في مدخل واحد، وده نصه:`
+                    : `المصدر فسّر الآية دي مع اللي قبلها (آية ${toArabicDigits(entry.sourceAyah)})، وده نصه:`}
                 </p>
               )}
               <p className="whitespace-pre-line text-[14.5px] leading-[2.05]">{entry.text}</p>
