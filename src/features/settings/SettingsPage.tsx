@@ -44,6 +44,8 @@ export function SettingsPage() {
     repeat,
     setReciter,
     setRepeat,
+    adhkarRulings,
+    setAdhkarRulings,
   } = useSettings();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [backupNote, setBackupNote] = useState('');
@@ -216,6 +218,36 @@ export function SettingsPage() {
               </button>
             ))}
           </div>
+        </Card>
+      </div>
+
+      <div>
+        <SectionTitle>الأذكار</SectionTitle>
+        <Card className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[13px]">إظهار حكم الحديث جنب الذكر</p>
+            <p className="text-[11px] text-muted">
+              سطر قصير تحت كل ذكر من الأذكار اللي اتوثقت، ويتفتح على كلام العلماء بمراجعه
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={adhkarRulings}
+            aria-label="إظهار حكم الحديث جنب الذكر"
+            onClick={() => setAdhkarRulings(!adhkarRulings)}
+            className={
+              'relative h-7 w-12 shrink-0 rounded-full border transition-colors ' +
+              (adhkarRulings ? 'border-accent bg-accent' : 'border-line bg-bg')
+            }
+          >
+            <span
+              className={
+                'absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow transition-all ' +
+                (adhkarRulings ? 'start-1' : 'end-1')
+              }
+            />
+          </button>
         </Card>
       </div>
 

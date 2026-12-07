@@ -45,7 +45,7 @@ export interface AdhkarNote {
 
 const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
   '01-06': {
-    verdict: 'حسن',
+    verdict: 'حديث حسن',
     refs: ['سنن أبي داود ٥٠٦٩', 'حصن المسلم ١٠٦'],
     quotes: [
       {
@@ -66,7 +66,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     ],
   },
   '01-07': {
-    verdict: 'حسن',
+    verdict: 'حديث حسن',
     refs: ['سنن أبي داود ٥٠٧٣', 'حصن المسلم ١٠٨'],
     quotes: [
       {
@@ -82,7 +82,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     ],
   },
   '01-08': {
-    verdict: 'حسن',
+    verdict: 'حديث حسن',
     refs: ['سنن أبي داود ٥٠٩٠', 'حصن المسلم ١٠٩'],
     quotes: [
       {
@@ -117,7 +117,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     caveat: 'اللفظ اللي في التطبيق هو لفظ أبي داود الموقوف على أبي الدرداء، والنص زي ما هو.',
   },
   '01-15': {
-    verdict: 'فيه خلاف',
+    verdict: 'حديث فيه خلاف',
     lean:
       'الأقرب ما ذهب إليه ابن حجر: إسناده ضعيف، والنووي لم يضعه. ولفظ المساء عند أبي داود أمرٌ لا صيغة: «ثم إذا أمسى فليقل مثل ذلك»',
     refs: ['سنن أبي داود ٥٠٨٤', 'حصن المسلم ١١٨'],
@@ -136,7 +136,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     ],
   },
   '06-03': {
-    verdict: 'فيه خلاف',
+    verdict: 'حديث فيه خلاف',
     lean: 'النووي قال لم يضعه أبو داود، والمناوي بيّن المقال في إسناده',
     refs: ['سنن أبي داود ٥٠٩٦', 'حصن المسلم ٢٨'],
     quotes: [
@@ -153,7 +153,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     ],
   },
   '06-05': {
-    verdict: 'صحيح',
+    verdict: 'حديث صحيح',
     refs: ['صحيح مسلم ٧١٣', 'سنن ابن ماجه ٦٣٣', 'حصن المسلم ٣٩'],
     quotes: [
       {
@@ -166,7 +166,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     caveat: 'ده دعاء الخروج من المسجد (يبدأ بالرجل اليسرى)، زي ما هو في حصن المسلم ٣٩.',
   },
   '08-03': {
-    verdict: 'فيه خلاف',
+    verdict: 'حديث فيه خلاف',
     lean: 'الأقرب قبوله في الفضائل: الترمذي إنما قال غريب، والحاكم له طرق كثيرة، والنووي خرّجه بلا تضعيف',
     refs: ['سنن الترمذي ٣٤٢٨ — دعاء دخول السوق'],
     quotes: [

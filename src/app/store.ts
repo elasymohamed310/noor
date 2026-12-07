@@ -63,6 +63,8 @@ interface SettingsState {
   bookmarks: { surah: number; ayah: number; at: number }[];
   adhkarDay: string;
   adhkarProgress: Record<string, number>;
+  adhkarRulings: boolean;
+  setAdhkarRulings: (on: boolean) => void;
   favorites: string[];
   custom: CustomDhikr[];
   tasbih: TasbihState;
@@ -119,6 +121,8 @@ export const DATA_DEFAULTS = {
   bookmarks: [] as { surah: number; ayah: number; at: number }[],
   adhkarDay: todayKey(),
   adhkarProgress: {} as Record<string, number>,
+  /** Show the short hadith status line under each unresolved dhikr. On by default. */
+  adhkarRulings: true,
   favorites: [] as string[],
   custom: [] as CustomDhikr[],
   tasbih: { count: 0, total: 0, target: 33, day: todayKey() } as TasbihState,
@@ -135,6 +139,7 @@ export const useSettings = create<SettingsState>()(
     (set) => ({
       ...DATA_DEFAULTS,
       setNotif: (patch) => set((state) => ({ notif: { ...state.notif, ...patch } })),
+      setAdhkarRulings: (adhkarRulings) => set({ adhkarRulings }),
       setMushafPage: (mushafPage) => set({ mushafPage }),
       startKhatma: (targetDays) =>
         set({ khatma: { startedAt: todayKey(), targetDays, read: [], log: {}, completed: 0 } }),

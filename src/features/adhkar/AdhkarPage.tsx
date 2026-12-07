@@ -27,6 +27,7 @@ export function AdhkarPage() {
 
   const progress = useSettings((s) => s.adhkarProgress);
   const favorites = useSettings((s) => s.favorites);
+  const showRulings = useSettings((s) => s.adhkarRulings);
   const custom = useSettings((s) => s.custom);
   const countDhikr = useSettings((s) => s.countDhikr);
   const resetDhikr = useSettings((s) => s.resetDhikr);
@@ -89,7 +90,7 @@ export function AdhkarPage() {
     return (
       <li key={row.id} className="rounded-[14px] bg-bg p-3">
         <p className="text-[14.5px] leading-[2]">{row.text}</p>
-        {note && (
+        {note && showRulings && (
           <div className="mt-1.5">
             <p className="flex flex-wrap items-center gap-1.5 text-[11.5px] leading-relaxed">
               <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">

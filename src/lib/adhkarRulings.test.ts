@@ -27,14 +27,14 @@ describe('adhkar status lines', () => {
   });
 
   it('gives each one a short verdict, and only from the agreed vocabulary', () => {
-    const allowed = ['صحيح', 'حسن', 'فيه خلاف', 'موقوف على أبي الدرداء'];
+    const allowed = ['حديث صحيح', 'حديث حسن', 'حديث فيه خلاف', 'موقوف على أبي الدرداء'];
     for (const [key, note] of all) {
       expect(allowed, key).toContain(note.verdict);
     }
     const count = (v: string) => all.filter(([, n]) => n.verdict === v).length;
-    expect(count('صحيح')).toBe(1);
-    expect(count('حسن')).toBe(3);
-    expect(count('فيه خلاف')).toBe(3);
+    expect(count('حديث صحيح')).toBe(1);
+    expect(count('حديث حسن')).toBe(3);
+    expect(count('حديث فيه خلاف')).toBe(3);
     expect(count('موقوف على أبي الدرداء')).toBe(1);
   });
 
@@ -60,7 +60,7 @@ describe('adhkar status lines', () => {
 
   it('the disputed ones state both sides and do not invent a consensus', () => {
     for (const [key, note] of all) {
-      if (note.verdict !== 'فيه خلاف') continue;
+      if (note.verdict !== 'حديث فيه خلاف') continue;
       expect(note.lean, key).toBeTruthy();
       expect(note.lean!.length, key).toBeGreaterThan(20);
       expect(note.quotes.length, key).toBeGreaterThanOrEqual(2);
@@ -79,7 +79,7 @@ describe('adhkar status lines', () => {
 
   it('01-15 says the evening wording is an instruction, not a separate form', () => {
     const note = adhkarNote(0, 14)!;
-    expect(note.verdict).toBe('فيه خلاف');
+    expect(note.verdict).toBe('حديث فيه خلاف');
     expect(note.lean).toContain('أمر');
     expect(note.lean).toContain('ثم إذا أمسى فليقل مثل ذلك');
   });
