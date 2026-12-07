@@ -64,7 +64,7 @@ export function HomePage() {
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-[26px] font-bold">{next.slot.name}</span>
-            <span className="text-[16px] text-white/90">{formatClock(next.slot.at)}</span>
+            <span className="text-[18px] font-semibold text-white">{formatClock(next.slot.at)}</span>
             {next.tomorrow && <span className="text-[12px] text-white/90">بكرة</span>}
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
