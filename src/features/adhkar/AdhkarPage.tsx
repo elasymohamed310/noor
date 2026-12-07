@@ -4,7 +4,6 @@ import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
 import type { AdhkarSection } from '../../types';
 import { useShareImage } from '../share/ShareImage';
-import { WEAK_IN_VIRTUES, adhkarNote } from '../../lib/adhkarRulings';
 
 interface Row {
   id: string;
@@ -85,30 +84,9 @@ export function AdhkarPage() {
     const done = progress[row.id] ?? 0;
     const complete = done >= row.count;
     const isFav = favorites.includes(row.id);
-    const note = row.custom ? null : adhkarNote(row.sectionIndex, row.itemIndex);
     return (
       <li key={row.id} className="rounded-[14px] bg-bg p-3">
         <p className="text-[14.5px] leading-[2]">{row.text}</p>
-        {note && (
-          <details className="mt-1 rounded-[10px] border border-gold/40 bg-gold/10 p-2 text-[11.5px] leading-relaxed text-ink">
-            <summary className="cursor-pointer">
-              <span className="font-semibold">{note.summary}</span>
-              {note.attribution && <span className="mt-0.5 block font-semibold">{note.attribution}</span>}
-              <span className="mt-0.5 block text-muted">التفاصيل والمصادر تحت</span>
-            </summary>
-            <div className="mt-1 space-y-1">
-              <p className="text-muted">المصدر: {note.refs.join(' ، ')}</p>
-              {note.caveat && <p>{note.caveat}</p>}
-              <ul className="space-y-0.5">
-                {note.rulings.map((r) => (
-                  <li key={`${r.who}-${r.source}`}>
-                    <span className="font-medium">{r.who}</span> — {r.source}: «{r.verdict}»
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </details>
-        )}
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-[11px] text-muted">
             {row.count > 1 ? `تتقال ${toArabicDigits(row.count)} مرات` : 'تتقال مرة'}
@@ -263,18 +241,6 @@ export function AdhkarPage() {
               </div>
             )}
             {customRows.length > 0 && <ul className="mt-2 space-y-2">{customRows.map(renderRow)}</ul>}
-          </div>
-
-          <div className="rounded-[16px] border border-line bg-card p-3 text-[11.5px] leading-relaxed">
-            <details>
-              <summary className="cursor-pointer text-[12.5px] font-semibold">{WEAK_IN_VIRTUES.lead}</summary>
-              <ul className="mt-1.5 list-disc space-y-0.5 pe-4">
-                {WEAK_IN_VIRTUES.conditions.map((c) => (
-                  <li key={c}>{c}</li>
-                ))}
-              </ul>
-              <p className="mt-1.5 text-muted">المصدر: {WEAK_IN_VIRTUES.source}</p>
-            </details>
           </div>
 
           {rowsBySection.map((group, i) => {
