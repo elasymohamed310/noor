@@ -243,7 +243,7 @@ export function AdhkarPage() {
             <button
               type="button"
               onClick={() => setAdding((v) => !v)}
-              className="flex w-full items-center justify-between text-[13px] font-semibold"
+              className="flex min-h-[44px] w-full items-center justify-between text-[13px] font-semibold"
             >
               <span>أذكاري الخاصة</span>
               <span className="text-accent">{adding ? '−' : '+'}</span>

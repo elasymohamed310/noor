@@ -126,13 +126,15 @@ body {
   min-width: 0;
 }
 
+/* Unlayered base rules beat every Tailwind utility, so colour is left to
+   preflight and the utilities: a plain `color: inherit` here silently killed
+   `text-white` on primary buttons. */
 button,
 input,
 select,
 textarea {
   font-family: inherit;
   font-size: inherit;
-  color: inherit;
 }
 
 button {

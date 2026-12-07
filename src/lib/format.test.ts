@@ -57,6 +57,12 @@ describe('countdown', () => {
     expect(countdown(3_723_000).text).toBe('\u2066٠١:٠٢:٠٣\u2069');
   });
 
+  it('labels the wait without leading zero groups', () => {
+    expect(countdown(3_723_000).label).toBe('١ س ٢ د');
+    expect(countdown(60_000).label).toBe('١ د ٠ ث');
+    expect(countdown(40_000).label).toBe('٤٠ ث');
+  });
+
   it('never goes negative', () => {
     expect(countdown(-5000).text).toBe('\u2066٠٠:٠٠:٠٠\u2069');
   });

@@ -236,7 +236,7 @@ export function MushafPage() {
           type="button"
           onClick={() => go(page + 1)}
           disabled={page >= TOTAL_PAGES}
-          className="rounded-[12px] border border-line bg-card px-4 py-2 text-[13px] disabled:opacity-40"
+          className="min-h-[44px] rounded-[12px] border border-line bg-card px-4 py-2.5 text-[13px] disabled:opacity-40"
         >
           ‹ التالية
         </button>
@@ -245,14 +245,14 @@ export function MushafPage() {
             type="button"
             onClick={() => (isRead ? unmarkPageRead(page) : markPageRead(page))}
             className={
-              'rounded-[12px] px-3 py-2 text-[12.5px] ' +
+              'min-h-[44px] rounded-[12px] px-3 py-2 text-[12.5px] ' +
               (isRead ? 'bg-accent text-white' : 'border border-accent text-accent')
             }
           >
             {isRead ? 'اتقرأت ✓' : 'علّم إني قريتها'}
           </button>
         ) : (
-          <Link to="/khatma" className="text-[12px] text-accent">
+          <Link to="/khatma" className="inline-flex min-h-[44px] items-center px-2 text-[12.5px] text-accent">
             ابدأ ختمة
           </Link>
         )}
@@ -260,7 +260,7 @@ export function MushafPage() {
           type="button"
           onClick={() => go(page - 1)}
           disabled={page <= 1}
-          className="rounded-[12px] border border-line bg-card px-4 py-2 text-[13px] disabled:opacity-40"
+          className="min-h-[44px] rounded-[12px] border border-line bg-card px-4 py-2.5 text-[13px] disabled:opacity-40"
         >
           السابقة ›
         </button>
@@ -299,7 +299,7 @@ export function MushafPage() {
               const s = Number(e.target.value);
               if (s) go(starts.get(s) ?? 1);
             }}
-            className="w-full bg-transparent text-[12.5px] outline-none"
+            className="min-h-[44px] w-full bg-transparent text-[12.5px] outline-none"
           >
             <option value="">انتقل لسورة…</option>
             {quran.surahs.map((s) => (

@@ -70,10 +70,10 @@ export function QuranPage() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={mode === 'surahs' ? 'دوّر على سورة…' : 'دوّر على كلمة في القرآن…'}
-          className="w-full bg-transparent text-[14px] outline-none placeholder:text-muted"
+          className="min-h-[44px] w-full bg-transparent text-[14px] outline-none placeholder:text-muted"
         />
         {query && (
-          <button type="button" onClick={() => setQuery('')} aria-label="مسح" className="text-muted">
+          <button type="button" onClick={() => setQuery('')} aria-label="مسح" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted">
             <Icon name="close" size={15} />
           </button>
         )}

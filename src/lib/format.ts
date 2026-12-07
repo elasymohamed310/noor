@@ -47,6 +47,7 @@ export interface CountdownParts {
   minutes: string;
   seconds: string;
   text: string;
+  label: string;
 }
 
 export function countdown(ms: number): CountdownParts {
@@ -55,10 +56,19 @@ export function countdown(ms: number): CountdownParts {
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = total % 60;
   const pad = (n: number) => toArabicDigits(String(n).padStart(2, '0'));
+  // Spoken-style label: no leading zero groups, because a Kufi "٠" is a square
+  // dot and a wall of them reads as missing glyphs.
+  const label =
+    hours > 0
+      ? `${toArabicDigits(hours)} س ${toArabicDigits(minutes)} د`
+      : minutes > 0
+        ? `${toArabicDigits(minutes)} د ${toArabicDigits(seconds)} ث`
+        : `${toArabicDigits(seconds)} ث`;
   return {
     hours: pad(hours),
     minutes: pad(minutes),
     seconds: pad(seconds),
     text: `\u2066${pad(hours)}:${pad(minutes)}:${pad(seconds)}\u2069`,
+    label,
   };
 }

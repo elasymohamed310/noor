@@ -34,12 +34,15 @@ export function KhatmaPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          {PLANS.map((d) => (
+          {PLANS.map((d, i) => (
             <button
               key={d}
               type="button"
               onClick={() => startKhatma(d)}
-              className="rounded-[18px] border border-line bg-card p-4 text-center shadow-[var(--shadow-card)]"
+              className={
+                'min-h-[76px] rounded-[18px] border border-line bg-card p-4 text-center shadow-[var(--shadow-card)] transition-colors active:bg-accent-soft ' +
+                (i === PLANS.length - 1 && PLANS.length % 2 === 1 ? 'col-span-2' : '')
+              }
             >
               <span className="block text-[18px] font-bold text-accent">{toArabicDigits(d)} يوم</span>
               <span className="block text-[11.5px] text-muted">
@@ -119,7 +122,11 @@ export function KhatmaPage() {
             خطة {toArabicDigits(khatma.targetDays)} يوم · تخلص {finishLabel}
           </p>
         </div>
-        <button type="button" onClick={stopKhatma} className="text-[12px] text-danger">
+        <button
+          type="button"
+          onClick={stopKhatma}
+          className="-my-2 inline-flex min-h-[44px] items-center px-1 text-[12px] text-danger"
+        >
           إلغاء الختمة
         </button>
       </div>

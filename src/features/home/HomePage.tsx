@@ -53,7 +53,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
-              className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5"
+              className="flex min-h-[44px] items-center gap-1 rounded-full bg-white/15 px-3 py-1.5"
             >
               <Icon name="pin" size={13} />
               {city.name}
@@ -64,9 +64,9 @@ export function HomePage() {
             <span className="text-[16px] text-white/90">{formatClock(next.slot.at)}</span>
             {next.tomorrow && <span className="text-[12px] text-white/90">بكرة</span>}
           </div>
-          <div className="num mt-2 flex items-baseline gap-1.5 text-[34px] font-bold tracking-wide">
+          <div className="mt-2 flex items-baseline gap-1.5">
             <small className="text-[12px] font-normal text-white/90">فاضل</small>
-            <span>{cd.text}</span>
+            <span className="text-[30px] font-bold tracking-tight">{cd.label}</span>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-white/20 pt-2.5 text-[12.5px] text-white/90">
             <span>{weekdayName(now)}</span>
@@ -81,7 +81,7 @@ export function HomePage() {
       <Card className="p-0">
         <div className="flex items-center justify-between px-4 pb-0.5 pt-3.5">
           <h2 className="text-[13.5px] font-semibold">كمّل من حيث ما وقفت</h2>
-          <Link to="/mushaf/1" className="text-[12px] text-accent">
+          <Link to="/mushaf/1" className="-my-2 inline-flex min-h-[44px] items-center px-1 text-[12px] text-accent">
             المصحف
           </Link>
         </div>
@@ -144,7 +144,7 @@ export function HomePage() {
       <Card className="p-0">
         <div className="flex items-center justify-between px-4 pb-1 pt-3.5">
           <h2 className="text-[13.5px] font-semibold">مواقيت النهارده</h2>
-          <Link to="/times" className="text-[12px] text-accent">
+          <Link to="/times" className="-my-2 inline-flex min-h-[44px] items-center px-1 text-[12px] text-accent">
             مواقيت الشهر
           </Link>
         </div>
