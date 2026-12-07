@@ -165,6 +165,11 @@ export function CityPicker({ onClose }: { onClose: () => void }) {
           />
         </label>
 
+        <p className="mt-1.5 px-1 text-[10.5px] leading-relaxed text-muted">
+          البحث بيتبعت لخدمة OpenStreetMap (nominatim.openstreetmap.org) عشان يجيب اسم المكان. المواقيت نفسها
+          بتتحسب على جهازك.
+        </p>
+
         <p className="mb-1 mt-3 px-1 text-[11.5px] text-muted">
           {query.trim() ? 'نتايج البحث' : 'مدن مصر'}
           {status === 'searching' && ' · بيدوّر…'}
