@@ -13,7 +13,8 @@ export function Card({ className = '', ...rest }: HTMLAttributes<HTMLDivElement>
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-2 mt-1 px-1 text-[var(--text-sm)] font-semibold tracking-[0.01em] text-muted">
+    <h2 className="mb-2 mt-4 flex items-center gap-2 px-1 text-[12.5px] font-semibold text-muted">
+      <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold/70" />
       {children}
     </h2>
   );

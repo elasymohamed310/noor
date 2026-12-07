@@ -63,14 +63,26 @@ export function NotificationsSection() {
   };
 
   const row = (label: string, on: boolean, onChange: (v: boolean) => void) => (
-    <li className="flex items-center justify-between px-3 py-2">
-      <span className="text-[13px]">{label}</span>
-      <input
-        type="checkbox"
-        checked={on}
-        onChange={(e) => onChange(e.target.checked)}
-        className="h-5 w-5 accent-[var(--color-accent,#0f766e)]"
-      />
+    <li>
+      <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 px-3">
+        <span className="text-[13px]">{label}</span>
+        <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
+          <input
+            type="checkbox"
+            checked={on}
+            onChange={(e) => onChange(e.target.checked)}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-full bg-line transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
+          />
+          <span
+            aria-hidden
+            className="absolute start-[2px] h-5 w-5 rounded-full bg-white shadow transition-all peer-checked:start-[22px]"
+          />
+        </span>
+      </label>
     </li>
   );
 

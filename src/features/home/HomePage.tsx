@@ -92,7 +92,7 @@ export function HomePage() {
           >
             <Icon name="bookmark" size={16} className="shrink-0 text-accent" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-semibold">
+              <span className="block break-words text-[13px] font-semibold">
                 {lastRead
                   ? `سورة ${lastRead.name ?? toArabicDigits(lastRead.surah)} · آية ${toArabicDigits(lastRead.ayah)}`
                   : 'لسه ما علّمتش موضع'}

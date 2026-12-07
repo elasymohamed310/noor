@@ -28,6 +28,7 @@ export function MonthTimesPage() {
       return {
         day: i + 1,
         isToday: i + 1 === today.getDate(),
+        isFriday: date.getDay() === 5,
         hijri: hijriDate(date, hijriOffset).day,
         times: slots.map((slot) => formatClock(slot.at)),
       };
@@ -50,12 +51,12 @@ export function MonthTimesPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-[18px] border border-line bg-card shadow-[var(--shadow-card)]">
+      <div className="max-h-[calc(100dvh-190px)] overflow-y-auto rounded-[18px] border border-line bg-card shadow-[var(--shadow-1)]">
         <table className="w-full border-collapse text-center">
-          <thead>
-            <tr className="bg-accent-soft text-[11px] text-accent">
+          <thead className="sticky top-0 z-10">
+            <tr className="bg-accent-soft text-[11.5px] text-accent shadow-[0_1px_0_var(--line)]">
               {HEADERS.map((h) => (
-                <th key={h} className="py-2 font-semibold">
+                <th key={h} className="py-2.5 font-semibold">
                   {h}
                 </th>
               ))}
@@ -66,15 +67,22 @@ export function MonthTimesPage() {
               <tr
                 key={row.day}
                 className={
-                  'border-t border-line text-[10px] ' + (row.isToday ? 'bg-accent-soft/50 font-semibold' : '')
+                  'border-t border-line text-[11px] ' +
+                  (row.isToday
+                    ? 'bg-accent-soft font-semibold text-accent'
+                    : row.isFriday
+                      ? 'bg-gold/[0.06]'
+                      : 'odd:bg-bg/40')
                 }
               >
-                <td className="num py-1.5">
+                <td className="num py-2">
                   {toArabicDigits(row.day)}
-                  <span className="block text-[8.5px] font-normal text-muted">{row.hijri}</span>
+                  <span className="block text-[9px] font-normal text-muted">
+                    {row.isFriday ? 'جمعة' : row.hijri}
+                  </span>
                 </td>
                 {row.times.map((time, i) => (
-                  <td key={i} className="num whitespace-nowrap py-1.5">
+                  <td key={i} className="num whitespace-nowrap py-2">
                     {time}
                   </td>
                 ))}
