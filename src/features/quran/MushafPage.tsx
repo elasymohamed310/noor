@@ -283,9 +283,9 @@ export function MushafPage() {
             setJump(latin ? toArabicDigits(latin) : '');
           }}
           placeholder={`روح لصفحة (١–${toArabicDigits(TOTAL_PAGES)})`}
-          className="num min-w-0 flex-1 rounded-[12px] border border-line bg-card px-3 py-2 text-[13px]"
+          className="num min-h-[44px] min-w-0 flex-1 rounded-[12px] border border-line bg-card px-3 py-2 text-[13px]"
         />
-        <button type="submit" className="rounded-[12px] bg-accent px-4 py-2 text-[13px] text-white">
+        <button type="submit" className="min-h-[44px] rounded-[12px] bg-accent px-4 py-2 text-[13px] text-white">
           روح
         </button>
       </form>
