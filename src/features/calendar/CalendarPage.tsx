@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Card } from '../../components/ui/Card';
+import { Card, SectionTitle } from '../../components/ui/Card';
 import { Icon } from '../../components/ui/Icon';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { toArabicDigits } from '../../lib/format';
 import { HIJRI_MONTHS, hijriNumbers, weekdayName } from '../../lib/hijri';
 import { DISPUTED_LABEL, nextFastingDays, occasionsInMonth, upcomingOccasions } from '../../lib/occasions';
@@ -52,41 +52,38 @@ export function CalendarPage() {
 
   return (
     <div className="fade-up space-y-3">
-      <div className="flex items-center gap-2">
-        <Link
-          to="/"
-          aria-label="رجوع"
-          className="grid h-11 w-11 place-items-center rounded-[12px] border border-line bg-card"
-        >
-          <Icon name="back" size={18} />
-        </Link>
-        <div>
-          <h1 className="text-[16.5px] font-bold">التقويم والمناسبات</h1>
-          <p className="text-[11px] text-muted">
-            {monthLabel} · {HIJRI_MONTHS[hijriOfMonth.month - 1]} {toArabicDigits(hijriOfMonth.year)} هـ
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        to="/"
+        title="التقويم والمناسبات"
+        subtitle={`${monthLabel} · ${HIJRI_MONTHS[hijriOfMonth.month - 1]} ${toArabicDigits(hijriOfMonth.year)} هـ`}
+      />
 
       <Card className="p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <button type="button" onClick={() => shiftMonth(-1)} aria-label="الشهر السابق" className="text-muted">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => shiftMonth(-1)}
+            aria-label="الشهر السابق"
+            className="grid h-11 w-11 place-items-center rounded-[var(--radius-md)] border border-line text-muted active:bg-surface-2"
+          >
             <Icon name="back" size={17} />
           </button>
-          <span className="text-[13px] font-semibold">{monthLabel}</span>
+          <span className="text-[13.5px] font-semibold">{monthLabel}</span>
           <button
             type="button"
             onClick={() => shiftMonth(1)}
             aria-label="الشهر التالي"
-            className="rotate-180 text-muted"
+            className="grid h-11 w-11 rotate-180 place-items-center rounded-[var(--radius-md)] border border-line text-muted active:bg-surface-2"
           >
             <Icon name="back" size={17} />
           </button>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted">
+        <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-muted">
           {WEEKDAYS.map((day) => (
-            <span key={day}>{day}</span>
+            <span key={day} className="py-1">
+              {day}
+            </span>
           ))}
         </div>
         <div className="mt-1 grid grid-cols-7 gap-1 text-center">
@@ -94,18 +91,24 @@ export function CalendarPage() {
             <div
               key={i}
               className={
-                'flex h-12 flex-col items-center justify-center rounded-[10px] ' +
+                'flex h-12 flex-col items-center justify-center rounded-[var(--radius-sm)] ' +
                 (cell.date
                   ? cell.isToday
-                    ? 'bg-accent text-white'
+                    ? 'bg-accent font-semibold text-white shadow-[var(--shadow-1)]'
                     : 'bg-bg'
                   : '')
               }
             >
               {cell.date && (
                 <>
-                  <span className="num text-[12.5px] font-semibold">{toArabicDigits(cell.date.getDate())}</span>
-                  <span className={'num text-[9px] ' + (cell.isToday ? 'text-white/80' : 'text-muted')}>
+                  <span className="num text-[12.5px] font-semibold leading-none">
+                    {toArabicDigits(cell.date.getDate())}
+                  </span>
+                  <span
+                    className={
+                      'num mt-0.5 text-[9px] leading-none ' + (cell.isToday ? 'text-white/80' : 'text-muted')
+                    }
+                  >
                     {cell.hijriDay}
                   </span>
                 </>
@@ -116,55 +119,71 @@ export function CalendarPage() {
       </Card>
 
       {monthOccasions.length > 0 && (
-        <Card className="space-y-1.5">
-          <p className="text-[12.5px] font-semibold">مناسبات الشهر</p>
-          {monthOccasions.map((item) => (
-            <p key={item.id + item.date.toISOString()} className="text-[12px] text-muted">
-              <span className="text-ink">{toArabicDigits(item.date.getDate())} {monthLabel.split(' ')[0]}</span> ·{' '}
-              {item.name} {item.note ? `(${item.note})` : ''}
-              {item.disputed && <span className="text-ink/80"> ({DISPUTED_LABEL})</span>}
-            </p>
-          ))}
-        </Card>
+        <div>
+          <SectionTitle>مناسبات الشهر</SectionTitle>
+          <Card className="divide-y divide-line p-0">
+            {monthOccasions.map((item) => (
+              <div
+                key={item.id + item.date.toISOString()}
+                className="flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-[12px]"
+              >
+                <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold/70" />
+                <span className="flex-1">
+                  {item.name} {item.note ? `(${item.note})` : ''}
+                  {item.disputed && <span className="text-muted"> ({DISPUTED_LABEL})</span>}
+                </span>
+                <span className="num shrink-0 text-[11.5px] text-muted">
+                  {toArabicDigits(item.date.getDate())} {monthLabel.split(' ')[0]}
+                </span>
+              </div>
+            ))}
+          </Card>
+        </div>
       )}
 
-      <Card className="space-y-2">
-        <p className="text-[12.5px] font-semibold">الجاي</p>
-        {upcoming.map((item) => (
-          <div key={item.id + item.date.toISOString()} className="flex items-center justify-between text-[12px]">
-            <span>
-              {item.name}
-              {item.disputed && <span className="text-[10.5px] text-ink/80"> ({DISPUTED_LABEL})</span>}
-            </span>
-            <span className="text-muted">
-              {item.daysAway === 0 ? 'النهارده' : `فاضل ${toArabicDigits(item.daysAway)} يوم`}
-            </span>
-          </div>
-        ))}
-        <p className="pt-1 text-[10.5px] leading-relaxed text-muted">
-          التواريخ تقديرية على تقويم أم القرى؛ رمضان والعيدين بيتأكدوا برؤية الهلال، ودار الإفتاء المصرية ممكن تختلف يوم. تقدر تعدّل اليوم من الإعدادات. المناسبات اللي عليها "مختلف فيها" العلماء مختلفين في حكمها، والتطبيق بيعرض تاريخها بس.
+      <div>
+        <SectionTitle>الجاي</SectionTitle>
+        <Card className="divide-y divide-line p-0">
+          {upcoming.map((item) => (
+            <div key={item.id + item.date.toISOString()} className="flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-[12.5px]">
+              <span className="flex-1">
+                {item.name}
+                {item.disputed && <span className="text-[10.5px] text-muted"> ({DISPUTED_LABEL})</span>}
+              </span>
+              <span className="shrink-0 text-[11.5px] text-muted">
+                {item.daysAway === 0 ? 'النهارده' : `فاضل ${toArabicDigits(item.daysAway)} يوم`}
+              </span>
+            </div>
+          ))}
+        </Card>
+        <p className="px-1 pt-2 text-[10.5px] leading-relaxed text-muted">
+          التواريخ تقديرية على تقويم أم القرى؛ رمضان والعيدين بيتأكدوا برؤية الهلال، ودار الإفتاء المصرية
+          ممكن تختلف يوم. تقدر تعدّل اليوم من الإعدادات. المناسبات اللي عليها «مختلف فيها» العلماء
+          مختلفين في حكمها، والتطبيق بيعرض تاريخها بس.
         </p>
-      </Card>
+      </div>
 
-      <Card className="space-y-1.5">
-        <p className="text-[12.5px] font-semibold">صيام</p>
-        {fasting.weekdays.map((item) => (
-          <div key={item.label + item.date.toISOString()} className="flex items-center justify-between text-[12px]">
-            <span>{item.label}</span>
-            <span className="text-muted">
-              {weekdayName(item.date)} · {shortDate.format(item.date)}
-            </span>
-          </div>
-        ))}
-        {fasting.whiteDays.slice(0, 1).map((item) => (
-          <div key={item.label} className="flex items-center justify-between text-[12px]">
-            <span>الأيام البيض</span>
-            <span className="text-muted">
-              {weekdayName(item.date)} · {shortDate.format(item.date)}
-            </span>
-          </div>
-        ))}
-      </Card>
+      <div>
+        <SectionTitle>صيام</SectionTitle>
+        <Card className="divide-y divide-line p-0">
+          {fasting.weekdays.map((item) => (
+            <div key={item.label + item.date.toISOString()} className="flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-[12.5px]">
+              <span className="flex-1">{item.label}</span>
+              <span className="num shrink-0 text-[11.5px] text-muted">
+                {weekdayName(item.date)} · {shortDate.format(item.date)}
+              </span>
+            </div>
+          ))}
+          {fasting.whiteDays.slice(0, 1).map((item) => (
+            <div key={item.label} className="flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-[12.5px]">
+              <span className="flex-1">الأيام البيض</span>
+              <span className="num shrink-0 text-[11.5px] text-muted">
+                {weekdayName(item.date)} · {shortDate.format(item.date)}
+              </span>
+            </div>
+          ))}
+        </Card>
+      </div>
     </div>
   );
 }

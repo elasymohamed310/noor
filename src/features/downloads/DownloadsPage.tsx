@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { Card, SectionTitle } from '../../components/ui/Card';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
 import { reciterById, RECITERS } from '../../lib/reciters';
@@ -36,6 +36,7 @@ export function DownloadsPage() {
 
   const surahs = data?.surahs ?? [];
   const doneCount = surahs.filter((s) => downloaded[`${reciter}:${s.n}`]).length;
+  const donePercent = surahs.length ? Math.round((doneCount / surahs.length) * 100) : 0;
 
   const prefetchTafsir = async () => {
     if (!data) return;
@@ -73,24 +74,45 @@ export function DownloadsPage() {
 
   return (
     <div className="fade-up space-y-3">
-      <div className="flex items-center gap-2">
-        <Link
-          to="/settings"
-          aria-label="رجوع"
-          className="grid h-11 w-11 place-items-center rounded-[12px] border border-line bg-card"
-        >
-          <Icon name="back" size={18} />
-        </Link>
-        <h1 className="text-[16.5px] font-bold">التحميل للاستماع أوفلاين</h1>
-      </div>
+      <PageHeader
+        to="/settings"
+        title="التحميل أوفلاين"
+        subtitle={reciterById(reciter).name}
+      />
 
-      <Card className="space-y-2">
+      <Card className="space-y-3">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-[var(--radius-md)] bg-surface-2 px-3 py-2.5">
+            <p className="text-[11px] text-muted">جاهز أوفلاين</p>
+            <p className="mt-0.5 text-[17px] font-bold text-accent">
+              <span className="num">{toArabicDigits(doneCount)}</span>
+              <span className="num text-[11.5px] font-normal text-muted">
+                {' '}
+                من {toArabicDigits(surahs.length || 114)}
+              </span>
+            </p>
+          </div>
+          <div className="rounded-[var(--radius-md)] bg-surface-2 px-3 py-2.5">
+            <p className="text-[11px] text-muted">المساحة المستخدمة</p>
+            <p className="num mt-0.5 text-[17px] font-bold">
+              {usage ? `${mb(usage.used)} ميجا` : '—'}
+            </p>
+          </div>
+        </div>
+
+        <div className="h-1.5 overflow-hidden rounded-full bg-line">
+          <div
+            className="h-full rounded-full bg-accent transition-[width] duration-300"
+            style={{ width: `${donePercent}%` }}
+          />
+        </div>
+
         <label className="block">
-          <span className="mb-1 block text-[12.5px] text-muted">القارئ</span>
+          <span className="mb-1.5 block text-[12px] font-medium text-muted">القارئ</span>
           <select
             value={reciter}
             onChange={(e) => setReciter(e.target.value)}
-            className="w-full rounded-[12px] border border-line bg-bg px-3 py-2.5 text-[13.5px]"
+            className="min-h-[44px] w-full rounded-[var(--radius-md)] border border-line bg-bg px-3 text-[13.5px]"
           >
             {RECITERS.map((r) => (
               <option key={r.id} value={r.id}>
@@ -99,37 +121,39 @@ export function DownloadsPage() {
             ))}
           </select>
         </label>
-        <p className="text-[12px] text-muted">
-          محمّل {toArabicDigits(doneCount)} من ١١٤ سورة بصوت {reciterById(reciter).name}.
-        </p>
+
         {usage && (
           <p className="num text-[11.5px] text-muted">
-            المساحة المستخدمة: {mb(usage.used)} ميجا من {mb(usage.quota)} متاحة.
+            من أصل {mb(usage.quota)} ميجا متاحة للتطبيق.
           </p>
         )}
-        <p className="rounded-[10px] bg-gold/10 p-2 text-[11.5px] leading-relaxed text-muted">
-          القرآن كله بصوت قارئ واحد ممكن يوصل لمئات الميجابايت. لو النت عندك محدود، حمّل على الواي فاي وابدأ بسور قليلة.
+
+        <p className="rounded-[var(--radius-md)] border border-gold/25 bg-gold/[0.07] p-2.5 text-[11.5px] leading-relaxed text-muted">
+          القرآن كله بصوت قارئ واحد ممكن يوصل لمئات الميجابايت. لو النت عندك محدود، حمّل على الواي فاي
+          وابدأ بسور قليلة.
         </p>
+
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             disabled={running}
-            onClick={() => enqueue(surahs.filter((s) => s.n >= 78).map((s) => s.n))}
-            className="rounded-[12px] border border-accent px-3 py-2 text-[12.5px] text-accent disabled:opacity-50"
+            onClick={() => enqueue(surahs.map((s) => s.n))}
+            className="min-h-[48px] rounded-[var(--radius-md)] bg-accent px-3 text-[12.5px] font-semibold text-white active:opacity-90 disabled:opacity-50"
           >
-            جزء عمّ (٧٨–١١٤)
+            حمّل المصحف كله
           </button>
           <button
             type="button"
             disabled={running}
-            onClick={() => enqueue(surahs.map((s) => s.n))}
-            className="rounded-[12px] bg-accent px-3 py-2 text-[12.5px] text-white disabled:opacity-50"
+            onClick={() => enqueue(surahs.filter((s) => s.n >= 78).map((s) => s.n))}
+            className="min-h-[48px] rounded-[var(--radius-md)] border border-accent px-3 text-[12.5px] font-semibold text-accent active:bg-accent-soft disabled:opacity-50"
           >
-            حمّل المصحف كله
+            جزء عمّ (٧٨–١١٤)
           </button>
         </div>
+
         {running && (
-          <div className="space-y-1">
+          <div className="space-y-2 rounded-[var(--radius-md)] border border-line bg-surface-2 p-3">
             <p className="text-[12px]">
               بيحمّل سورة {current ? surahs[current.surah - 1]?.name : ''}{' '}
               {current && (
@@ -139,7 +163,12 @@ export function DownloadsPage() {
               )}{' '}
               · باقي {toArabicDigits(queued.length)} سورة
             </p>
-            <button type="button" onClick={cancel} className="text-[12px] text-danger">
+            <button
+              type="button"
+              onClick={cancel}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-md)] border border-danger/40 px-3 text-[12px] text-danger"
+            >
+              <Icon name="close" size={14} />
               وقّف التحميل
             </button>
           </div>
@@ -149,21 +178,23 @@ export function DownloadsPage() {
 
       <div>
         <SectionTitle>التفسير</SectionTitle>
-        <Card className="space-y-2">
+        <Card className="space-y-2.5">
           {isNative() ? (
-            <p className="text-[12.5px] text-muted">
-              التفاسير الثلاثة (المنتخب والميسر والوسيط) متضمّنة جوه التطبيق وبتشتغل أوفلاين من غير تحميل.
+            <p className="text-[12.5px] leading-relaxed text-muted">
+              التفاسير الثلاثة (المنتخب والميسر والوسيط) متضمّنة جوه التطبيق وبتشتغل أوفلاين من غير
+              تحميل.
             </p>
           ) : (
             <>
-              <p className="text-[12.5px] text-muted">
+              <p className="text-[12.5px] leading-relaxed text-muted">
                 حمّل التفاسير الثلاثة (حوالي ٢٢ ميجا) عشان تشتغل أوفلاين في المتصفح.
               </p>
               <button
                 type="button"
                 onClick={() => void prefetchTafsir()}
-                className="rounded-[12px] border border-accent px-3 py-2 text-[12.5px] text-accent"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-md)] border border-accent px-3 text-[12.5px] font-semibold text-accent active:bg-accent-soft"
               >
+                <Icon name="download" size={15} />
                 حمّل كل التفاسير
               </button>
               {tafsirState && <p className="text-[12px] text-muted">{tafsirState}</p>}
@@ -174,28 +205,47 @@ export function DownloadsPage() {
 
       <div>
         <SectionTitle>السور</SectionTitle>
-        <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
+        <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-lg)] border border-line bg-card shadow-[var(--shadow-1)]">
           {surahs.map((s) => {
             const isDone = Boolean(downloaded[`${reciter}:${s.n}`]);
             const isCurrent = current?.surah === s.n;
             const isQueued = queued.includes(s.n);
             return (
-              <li key={s.n} className="flex items-center justify-between px-3 py-2">
-                <span className="text-[13px]">
-                  {toArabicDigits(s.n)}. {s.name}
+              <li key={s.n} className="flex min-h-[56px] items-center justify-between gap-2 px-3 py-1.5">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="num grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-[11px] text-muted">
+                    {toArabicDigits(s.n)}
+                  </span>
+                  <span className="truncate text-[13.5px]">{s.name}</span>
                 </span>
                 {isDone ? (
-                  <button type="button" onClick={() => void remove(s.n)} className="text-[12px] text-accent">
-                    محمّلة ✓ (احذف)
-                  </button>
+                  <span className="flex shrink-0 items-center gap-1">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent">
+                      <Icon name="check" size={12} />
+                      محمّلة
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void remove(s.n)}
+                      aria-label={`احذف تحميل سورة ${s.name}`}
+                      className="grid h-11 w-11 place-items-center rounded-[var(--radius-sm)] text-muted active:bg-surface-2"
+                    >
+                      <Icon name="trash" size={16} />
+                    </button>
+                  </span>
                 ) : isCurrent ? (
                   <span className="num text-[12px] text-muted">
                     {toArabicDigits(current!.done)}/{toArabicDigits(current!.total)}
                   </span>
                 ) : isQueued ? (
-                  <span className="text-[12px] text-muted">في الانتظار</span>
+                  <span className="text-[11.5px] text-muted">في الانتظار</span>
                 ) : (
-                  <button type="button" onClick={() => enqueue([s.n])} className="text-[12px] text-muted">
+                  <button
+                    type="button"
+                    onClick={() => enqueue([s.n])}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 text-[11.5px] text-accent active:bg-accent-soft"
+                  >
+                    <Icon name="download" size={14} />
                     حمّل
                   </button>
                 )}
