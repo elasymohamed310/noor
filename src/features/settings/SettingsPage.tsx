@@ -9,7 +9,7 @@ import { RECITERS } from '../../lib/reciters';
 import { NotificationsSection } from './NotificationsSection';
 import { CityPicker } from '../location/CityPicker';
 import { applyBackup, buildBackup, readBackup } from '../../lib/backup';
-import { clearErrors, readErrors } from '../../lib/errorLog';
+import { PrivacySection } from './PrivacySection';
 import type { ThemeMode } from '../../types';
 
 const REPEAT_LABELS: Record<number, string> = {
@@ -26,7 +26,6 @@ const THEMES: { id: ThemeMode; label: string }[] = [
 ];
 
 export function SettingsPage() {
-  const [errors, setErrors] = useState(() => readErrors());
   const {
     theme,
     city,
@@ -376,54 +375,7 @@ export function SettingsPage() {
         </Card>
       </div>
 
-      <div>
-        <SectionTitle>الخصوصية والاتصال</SectionTitle>
-        <Card className="space-y-1.5 text-[12.5px] text-muted">
-          <p>مفيش حساب ولا تسجيل، ومفيش تحليلات ولا إعلانات، ومفيش أي حاجة عن استخدامك بتتبعت لحد.</p>
-          <p>
-            كل حاجة بتتخزن على جهازك: الإعدادات، الختمة، العلامات، المفضلة، وتقدم الأذكار. لو مسحت بيانات
-            المتصفح بتروح، و«صدّر نسخة» بيحفظها في ملف.
-          </p>
-          <p>
-            أول ما تفتح التطبيق بيتحمّل من الإنترنت: بيانات القرآن من Quran.com، والتلاوات والأذان من
-            everyayah.com. بعد كده بيشتغل أوفلاين.
-          </p>
-          <p>
-            لما تختار مدينتك، النص اللي بتكتبه في البحث (أو إحداثياتك لو اخترت «موقعي») بيتبعت لخدمة
-            OpenStreetMap على nominatim.openstreetmap.org عشان ترجع اسم المكان. المواقيت نفسها بتتحسب على
-            جهازك.
-          </p>
-          <details className="mt-1 rounded-[10px] border border-line bg-bg p-2">
-            <summary className="cursor-pointer text-[12px]">آخر الأخطاء</summary>
-            {errors.length === 0 ? (
-              <p className="mt-1.5">مفيش أخطاء مسجلة.</p>
-            ) : (
-              <>
-                <ul className="mt-1.5 space-y-1 text-[11.5px]">
-                  {errors.map((e, i) => (
-                    <li key={`${e.at}-${i}`} className="break-words">
-                      <span dir="ltr" className="text-[10px] text-muted">
-                        {e.at.slice(0, 16).replace('T', ' ')}
-                      </span>{' '}
-                      {e.message}
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearErrors();
-                    setErrors([]);
-                  }}
-                  className="mt-2 rounded-[10px] border border-line px-3 py-1.5 text-[12px]"
-                >
-                  امسح السجل
-                </button>
-              </>
-            )}
-          </details>
-        </Card>
-      </div>
+      <PrivacySection />
 
       <div>
         <SectionTitle>عن التطبيق</SectionTitle>

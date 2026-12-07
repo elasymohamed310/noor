@@ -38,3 +38,19 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(file, xml);
   console.log(added.length ? `Added: ${added.join(', ')}` : 'Location permissions already declared');
 }
+
+/**
+ * Turns Android auto backup off (or on). Noor keeps everything on the device on
+ * purpose, and the app ships its own export/import, so a silent cloud copy of
+ * settings and khatma progress is not wanted.
+ */
+export function setAllowBackup(xml, allow) {
+  const value = allow ? 'true' : 'false';
+  if (/android:allowBackup="[^"]*"/.test(xml)) {
+    const next = xml.replace(/android:allowBackup="[^"]*"/, `android:allowBackup="${value}"`);
+    return { xml: next, changed: next !== xml };
+  }
+  if (!xml.includes('<application')) throw new Error('manifest has no <application> element');
+  const next = xml.replace('<application', `<application\n        android:allowBackup="${value}"`);
+  return { xml: next, changed: true };
+}
