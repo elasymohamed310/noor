@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ayahAudioUrl } from '../../lib/reciters';
-import { getCachedBlobUrl } from '../../lib/audioCache';
+import { ayahAudioUrl, reciterById } from '../../lib/reciters';
+import { cacheAudio, getCachedBlobUrl } from '../../lib/audioCache';
 import { onAyahEnded } from '../../lib/playback';
 import { useSettings } from '../../app/store';
 
@@ -70,6 +70,13 @@ export function useSurahAudio(surah: number, ayahCount: number): SurahAudio {
           el.addEventListener('error', done, { once: true });
           window.setTimeout(done, 5000);
         });
+
+      // warm the next ayah in the background so the gap between ayahs stays short
+      // (best effort, only on a connection that is already working; failures are ignored)
+      if (target < total) {
+        const nextUrl = ayahAudioUrl(r, s, target + 1);
+        void cacheAudio(nextUrl).catch(() => undefined);
+      }
 
       try {
         await el.play();
@@ -168,6 +175,33 @@ export function useSurahAudio(surah: number, ayahCount: number): SurahAudio {
   const prev = useCallback(() => {
     void load(Math.max(playRef.current.ayah - 1, 1));
   }, [load]);
+
+  // lock screen / notification shade controls (where the WebView supports the Media Session API)
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    const el = audioRef.current;
+    if (ayah === null) {
+      ms.metadata = null;
+      return;
+    }
+    ms.metadata = new MediaMetadata({
+      title: `آية ${ayah}`,
+      artist: reciterById(reciter).name,
+      album: `سورة رقم ${surah}`,
+    });
+    ms.playbackState = playing ? 'playing' : 'paused';
+    ms.setActionHandler('play', () => void el?.play());
+    ms.setActionHandler('pause', () => el?.pause());
+    ms.setActionHandler('nexttrack', () => next());
+    ms.setActionHandler('previoustrack', () => prev());
+    return () => {
+      ms.setActionHandler('play', null);
+      ms.setActionHandler('pause', null);
+      ms.setActionHandler('nexttrack', null);
+      ms.setActionHandler('previoustrack', null);
+    };
+  }, [ayah, playing, reciter, surah, next, prev]);
 
   const stop = useCallback(() => {
     const el = audioRef.current;
