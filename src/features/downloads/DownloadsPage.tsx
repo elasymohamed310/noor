@@ -8,6 +8,7 @@ import { reciterById, RECITERS } from '../../lib/reciters';
 import { useQuran } from '../quran/useQuran';
 import { useDownloadQueue } from './queue';
 import { TAFSIR_EDITIONS } from '../tafsir/useTafsir';
+import { DATA_CACHE } from '../../lib/cacheNames';
 import { isNative } from '../../lib/notifications';
 
 function mb(bytes: number) {
@@ -38,21 +39,36 @@ export function DownloadsPage() {
 
   const prefetchTafsir = async () => {
     if (!data) return;
-    setTafsirState('بيحمّل…');
-    let ok = 0;
-    for (const ed of TAFSIR_EDITIONS) {
-      for (const s of surahs) {
-        const url = `${import.meta.env.BASE_URL}data/tafsir/${ed.id}/surah-${String(s.n).padStart(3, '0')}.json`;
-        try {
-          const res = await fetch(url);
-          if (res.ok) ok++;
-        } catch {
-          setTafsirState('التحميل وقف، اتأكد من النت');
-          return;
-        }
-      }
+    if (typeof caches === 'undefined') {
+      setTafsirState('المتصفح ده مش بيدعم الحفظ أوفلاين');
+      return;
     }
-    setTafsirState(`تمام، ${toArabicDigits(ok)} ملف تفسير محفوظ`);
+    const files = TAFSIR_EDITIONS.flatMap((ed) =>
+      surahs.map(
+        (s) => `${import.meta.env.BASE_URL}data/tafsir/${ed.id}/surah-${String(s.n).padStart(3, '0')}.json`,
+      ),
+    );
+    let saved = 0;
+    try {
+      const cache = await caches.open(DATA_CACHE);
+      for (const url of files) {
+        setTafsirState(`بيحمّل… ${toArabicDigits(saved)} من ${toArabicDigits(files.length)}`);
+        const res = await fetch(url);
+        if (res.ok) await cache.put(url, res.clone());
+        // count what is really in the cache, not what the network answered
+        if (await cache.match(url)) saved += 1;
+      }
+    } catch {
+      setTafsirState(
+        `التحميل وقف عند ${toArabicDigits(saved)} من ${toArabicDigits(files.length)} — اتأكد من النت وجرّب تاني`,
+      );
+      return;
+    }
+    setTafsirState(
+      saved === files.length
+        ? `تمام، ${toArabicDigits(saved)} ملف تفسير محفوظ فعليًا أوفلاين`
+        : `حفظت ${toArabicDigits(saved)} من ${toArabicDigits(files.length)} — الباقي مش متحفظ، جرّب تاني`,
+    );
   };
 
   return (

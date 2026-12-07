@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { SW_AUDIO_CACHE } from './src/lib/cacheNames';
+import { DATA_CACHE, SW_AUDIO_CACHE } from './src/lib/cacheNames';
 
 export default defineConfig({
   plugins: [
@@ -46,7 +46,7 @@ export default defineConfig({
           {
             urlPattern: /\/data\/.*\.json$/,
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'noor-data' },
+            options: { cacheName: DATA_CACHE },
           },
           {
             urlPattern: /\/audio\/.*\.mp3$/,

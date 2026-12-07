@@ -5,3 +5,4 @@
  */
 export const USER_AUDIO_CACHE = 'noor-audio-user-v1';
 export const SW_AUDIO_CACHE = 'noor-audio-sw-v1';
+export const DATA_CACHE = 'noor-data';
