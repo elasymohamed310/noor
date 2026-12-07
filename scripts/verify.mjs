@@ -141,19 +141,24 @@ report.tafsir = [
   tafsirCheck('muyassar', 18, 10, ['الكهف', 'الفتية']),
 ];
 
-// ---------- 6) Wasit line alignment ----------
-const wasitLines = (await import('node:zlib')).gunzipSync(
-  Buffer.from(/const GZ_WASIT="([^"]+)"/.exec(fs.readFileSync(new URL('../tools-source/noor.html', import.meta.url), 'utf8'))[1], 'base64'),
-).toString('utf8').split('\n');
-const offsets = [];
-let acc = 0;
-for (const s of quran.surahs) { offsets.push(acc); acc += s.ayahs.length; }
-report.wasitAlignment = {
-  lines: wasitLines.length,
-  expectedLines: acc,
-  surah2Ayah1: wasitLines[offsets[1]].slice(0, 60),
-  surah112Ayah1: wasitLines[offsets[111]].slice(0, 60),
-  surah114Ayah1: wasitLines[offsets[113]].slice(0, 60),
-};
+// ---------- 6) Wasit line alignment (needs the git-ignored tools-source/noor.html; skipped when absent) ----------
+const sourceHtml = new URL('../tools-source/noor.html', import.meta.url);
+if (fs.existsSync(sourceHtml)) {
+  const wasitLines = (await import('node:zlib')).gunzipSync(
+    Buffer.from(/const GZ_WASIT="([^"]+)"/.exec(fs.readFileSync(sourceHtml, 'utf8'))[1], 'base64'),
+  ).toString('utf8').split('\n');
+  const offsets = [];
+  let acc = 0;
+  for (const s of quran.surahs) { offsets.push(acc); acc += s.ayahs.length; }
+  report.wasitAlignment = {
+    lines: wasitLines.length,
+    expectedLines: acc,
+    surah2Ayah1: wasitLines[offsets[1]].slice(0, 60),
+    surah112Ayah1: wasitLines[offsets[111]].slice(0, 60),
+    surah114Ayah1: wasitLines[offsets[113]].slice(0, 60),
+  };
+} else {
+  report.wasitAlignment = 'skipped: tools-source/noor.html is not in the repo';
+}
 
 console.log(JSON.stringify(report, null, 2));

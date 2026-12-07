@@ -90,6 +90,7 @@ letters are filled here by wider word gaps instead.
 
 - 56 ayahs sit on a different page than the repo's older `public/data/pages.json`. That file
   predates the QPC2 print and is stale for those ayahs; the mushaf view uses `mushaf.json`.
-  `pages.json` is still used by the search results and by "go to ayah", so a jump there can
-  land one page off for those 56 ayahs.
+  As of 2026-12-07 no component imports its
+  lookup functions (only `TOTAL_PAGES` from `lib/pages.ts`), so the mismatch does not reach the UI;
+  the file is kept only for `lib/pages.ts` and its test. Remove it or migrate it to `mushaf.json`.
 - No kashida justification (see above), so some short lines have wider word gaps than print.
