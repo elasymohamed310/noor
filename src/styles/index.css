@@ -348,3 +348,12 @@ summary,
   font-size: 12px;
   line-height: 1.6;
 }
+
+/* In the dark theme the accent is a light teal, so a filled accent control needs
+   dark ink: white text on it falls under 3:1. */
+[data-theme='dark'] .bg-accent,
+[data-theme='dark'] .bg-accent\/90,
+[data-theme='dark'] .bg-accent .text-white,
+[data-theme='dark'] .bg-accent\/90 .text-white {
+  color: #04241f;
+}
