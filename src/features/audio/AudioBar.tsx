@@ -46,7 +46,7 @@ export function AudioBar({
             type="button"
             onClick={onToggle}
             aria-label={playing ? 'إيقاف مؤقت' : 'تشغيل'}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-white"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-white"
           >
             <Icon name={playing ? 'pause' : 'play'} size={18} />
           </button>

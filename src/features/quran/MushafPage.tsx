@@ -169,7 +169,7 @@ export function MushafPage() {
         <Link
           to="/quran"
           aria-label="رجوع"
-          className="grid h-9 w-9 place-items-center rounded-[12px] border border-line bg-card"
+          className="grid h-11 w-11 place-items-center rounded-[12px] border border-line bg-card"
         >
           <Icon name="back" size={18} />
         </Link>
@@ -188,7 +188,7 @@ export function MushafPage() {
             type="button"
             onClick={() => setFontPx(Math.max(16, fontPx - 1))}
             aria-label="تصغير الخط"
-            className="grid h-8 w-8 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
+            className="grid h-11 w-11 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
           >
             أ−
           </button>
@@ -196,7 +196,7 @@ export function MushafPage() {
             type="button"
             onClick={() => setFontPx(Math.min(30, fontPx + 1))}
             aria-label="تكبير الخط"
-            className="grid h-8 w-8 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
+            className="grid h-11 w-11 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
           >
             أ+
           </button>

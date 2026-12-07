@@ -59,7 +59,7 @@ export function KhatmaPage() {
               type="button"
               aria-label="أيام أقل"
               onClick={() => setCustomDays((d) => Math.max(1, d - 5))}
-              className="grid h-10 w-10 place-items-center rounded-full border border-line text-[18px]"
+              className="grid h-11 w-11 place-items-center rounded-full border border-line text-[18px]"
             >
               −
             </button>
@@ -70,7 +70,7 @@ export function KhatmaPage() {
               type="button"
               aria-label="أيام أكثر"
               onClick={() => setCustomDays((d) => Math.min(MAX_DAYS, d + 5))}
-              className="grid h-10 w-10 place-items-center rounded-full border border-line text-[18px]"
+              className="grid h-11 w-11 place-items-center rounded-full border border-line text-[18px]"
             >
               +
             </button>

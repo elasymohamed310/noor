@@ -30,7 +30,7 @@ export function TasbihPage() {
         <Link
           to="/"
           aria-label="رجوع"
-          className="grid h-9 w-9 place-items-center rounded-[12px] border border-line bg-card"
+          className="grid h-11 w-11 place-items-center rounded-[12px] border border-line bg-card"
         >
           <Icon name="back" size={18} />
         </Link>

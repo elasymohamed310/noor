@@ -206,7 +206,7 @@ export function SettingsPage() {
                 type="button"
                 onClick={() => setHijriOffset(value)}
                 className={
-                  'num grid h-8 w-8 place-items-center rounded-[10px] border text-[12.5px] ' +
+                  'num grid h-11 w-11 place-items-center rounded-[10px] border text-[12.5px] ' +
                   (hijriOffset === value
                     ? 'border-accent bg-accent-soft font-semibold text-accent'
                     : 'border-line text-muted')

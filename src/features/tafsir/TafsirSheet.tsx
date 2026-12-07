@@ -39,7 +39,7 @@ export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props
             </h2>
             <p className="text-[11px] text-muted">اضغط على تبويب تاني لو التفسير مش موجود</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="إغلاق" className="grid h-10 w-10 place-items-center text-muted">
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="grid h-11 w-11 place-items-center text-muted">
             <Icon name="close" size={18} />
           </button>
         </div>
