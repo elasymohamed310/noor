@@ -4,6 +4,7 @@ import type { City, PrayerKey, ThemeMode } from '../types';
 import { DEFAULT_RECITER } from '../lib/reciters';
 import { DEFAULT_NOTIF, type NotifSettings } from '../lib/notifications';
 import { dateKey } from '../lib/dayKey';
+import { STORE_KEY, STORE_VERSION, migrateState } from '../lib/migrate';
 
 type Adjustments = Record<PrayerKey, number>;
 
@@ -93,6 +94,7 @@ interface SettingsState {
   markDownloaded: (key: string, ayahs: number) => void;
   clearDownloaded: (key: string) => void;
   setDownloaded: (downloaded: Record<string, number>) => void;
+  restore: (state: Record<string, unknown>) => void;
 }
 
 export const DEFAULT_CITY: City = { name: 'القاهرة', lat: 30.0444, lng: 31.2357 };
@@ -100,31 +102,39 @@ export const DEFAULT_CITY: City = { name: 'القاهرة', lat: 30.0444, lng: 3
 /** Local calendar day, "YYYY-MM-DD". Optional date makes it testable. */
 export const todayKey = (date?: Date) => dateKey(date);
 
+/**
+ * Every persisted field with its default, in one place: the store starts from
+ * it, and migrateState() fills anything an old backup does not mention.
+ */
+export const DATA_DEFAULTS = {
+  theme: 'auto' as ThemeMode,
+  city: DEFAULT_CITY,
+  fontPx: 26,
+  mushafFontPx: 21,
+  method: 'egyptian',
+  madhab: 'shafi' as 'shafi' | 'hanafi',
+  hijriOffset: 0,
+  adjustments: NO_ADJUSTMENTS,
+  lastRead: null as { surah: number; ayah: number; name?: string } | null,
+  bookmarks: [] as { surah: number; ayah: number; at: number }[],
+  adhkarDay: todayKey(),
+  adhkarProgress: {} as Record<string, number>,
+  favorites: [] as string[],
+  custom: [] as CustomDhikr[],
+  tasbih: { count: 0, total: 0, target: 33, day: todayKey() } as TasbihState,
+  reciter: DEFAULT_RECITER,
+  repeat: 1,
+  downloaded: {} as Record<string, number>,
+  mushafPage: 1,
+  notif: DEFAULT_NOTIF,
+  khatma: null as Khatma | null,
+};
+
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
-      theme: 'auto',
-      city: DEFAULT_CITY,
-      fontPx: 26,
-      mushafFontPx: 21,
-      method: 'egyptian',
-      madhab: 'shafi',
-      hijriOffset: 0,
-      adjustments: NO_ADJUSTMENTS,
-      lastRead: null,
-      bookmarks: [],
-      adhkarDay: todayKey(),
-      adhkarProgress: {},
-      favorites: [],
-      custom: [],
-      tasbih: { count: 0, total: 0, target: 33, day: todayKey() },
-      reciter: DEFAULT_RECITER,
-      repeat: 1,
-      downloaded: {},
-      mushafPage: 1,
-      notif: DEFAULT_NOTIF,
+      ...DATA_DEFAULTS,
       setNotif: (patch) => set((state) => ({ notif: { ...state.notif, ...patch } })),
-      khatma: null,
       setMushafPage: (mushafPage) => set({ mushafPage }),
       startKhatma: (targetDays) =>
         set({ khatma: { startedAt: todayKey(), targetDays, read: [], log: {}, completed: 0 } }),
@@ -251,7 +261,16 @@ export const useSettings = create<SettingsState>()(
           return { downloaded: next };
         }),
       setDownloaded: (downloaded) => set({ downloaded }),
+      /** Replaces the stored fields with a migrated backup (see lib/backup.ts). */
+      restore: (state) => set(state as Partial<SettingsState>),
     }),
-    { name: 'noor-settings', version: 4 },
+    {
+      name: STORE_KEY,
+      version: STORE_VERSION,
+      // 4 -> 5: lastRead may carry the surah name. Older payloads are completed
+      // from the defaults rather than reset.
+      migrate: (persisted, version) =>
+        migrateState(persisted as Record<string, unknown>, version, DATA_DEFAULTS as unknown as Record<string, unknown>),
+    },
   ),
 );

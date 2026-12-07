@@ -4,10 +4,11 @@ import { Card, SectionTitle } from '../../components/ui/Card';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { METHODS, PRAYER_LABELS, PRAYER_ORDER } from '../../lib/prayer';
-import { useSettings } from '../../app/store';
+import { DATA_DEFAULTS, todayKey, useSettings } from '../../app/store';
 import { RECITERS } from '../../lib/reciters';
 import { NotificationsSection } from './NotificationsSection';
 import { CityPicker } from '../location/CityPicker';
+import { applyBackup, buildBackup, readBackup } from '../../lib/backup';
 import type { ThemeMode } from '../../types';
 
 const REPEAT_LABELS: Record<number, string> = {
@@ -45,6 +46,37 @@ export function SettingsPage() {
     setRepeat,
   } = useSettings();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [backupNote, setBackupNote] = useState('');
+
+  const exportBackup = () => {
+    const live = useSettings.getState() as unknown as Record<string, unknown>;
+    const data: Record<string, unknown> = {};
+    for (const key of Object.keys(DATA_DEFAULTS)) data[key] = live[key];
+    const text = buildBackup(data);
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `noor-backup-${todayKey()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setBackupNote('اتصدّرت نسخة، احفظ الملف في مكان آمن');
+  };
+
+  const importBackup = async (file: File) => {
+    const read = readBackup(await file.text());
+    if (!read.ok) {
+      setBackupNote(`مش عارف أقرا الملف: ${read.error}`);
+      return;
+    }
+    const live = useSettings.getState() as unknown as Record<string, unknown>;
+    const current: Record<string, unknown> = {};
+    for (const key of Object.keys(DATA_DEFAULTS)) current[key] = live[key];
+    // Anything the file has wins; anything it does not mention keeps its value.
+    useSettings.getState().restore(applyBackup(read, current));
+    setBackupNote('تم استرجاع النسخة');
+  };
+
 
   return (
     <div className="fade-up space-y-3">
@@ -274,6 +306,39 @@ export function SettingsPage() {
           <p className="text-[11px] leading-relaxed text-muted">
             الصوت بيتحمّل من الإنترنت وقت التشغيل، ولو حمّلت سورة بتبقى متاحة أوفلاين.
           </p>
+        </Card>
+      </div>
+
+<div>
+        <SectionTitle>النسخ الاحتياطي</SectionTitle>
+        <Card className="space-y-2 text-[12.5px] text-muted">
+          <p>
+            بياناتك كلها على الجهاز بس: الختمة، العلامات، المفضلة، تقدم الأذكار، وموضعك. صدّر نسخة
+            قبل ما تغيّر التليفون أو تمسح بيانات المتصفح.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={exportBackup}
+              className="flex-1 rounded-[12px] border border-accent px-3 py-3 text-[13px] text-accent"
+            >
+              صدّر نسخة
+            </button>
+            <label className="flex-1 cursor-pointer rounded-[12px] border border-line px-3 py-3 text-center text-[13px]">
+              استورد نسخة
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) void importBackup(file);
+                }}
+              />
+            </label>
+          </div>
+          {backupNote && <p className="text-[11.5px] text-accent">{backupNote}</p>}
         </Card>
       </div>
 
