@@ -43,6 +43,8 @@ describe('adhkar status line preference', () => {
     await waitFor(() => expect(screen.queryAllByText('حديث حسن')).toHaveLength(0));
     expect(screen.queryAllByText('المصادر والكلام')).toHaveLength(0);
     expect(screen.getByText(/أَصْبَحْتُ أُشْهِدُكَ/)).toBeTruthy();
+    // the source of the wording stays on the screen, the ruling is what hides
+    expect(screen.getAllByText(/النووي، الأذكار ص١٥١/).length).toBeGreaterThan(0);
   });
 
   it('persists the choice to the stored settings', () => {

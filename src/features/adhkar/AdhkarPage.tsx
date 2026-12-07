@@ -5,6 +5,12 @@ import { useSettings } from '../../app/store';
 import type { AdhkarSection } from '../../types';
 import { useShareImage } from '../share/ShareImage';
 import { adhkarNote } from '../../lib/adhkarRulings';
+import {
+  ADHKAR_SOURCE_SUBTITLE,
+  ADHKAR_SOURCE_TITLE,
+  adhkarSource,
+  formatSource,
+} from '../../lib/adhkarSources';
 
 interface Row {
   id: string;
@@ -87,6 +93,7 @@ export function AdhkarPage() {
     const complete = done >= row.count;
     const isFav = favorites.includes(row.id);
     const note = row.custom ? null : adhkarNote(row.sectionIndex, row.itemIndex);
+    const source = row.custom ? null : adhkarSource(row.sectionIndex, row.itemIndex);
     return (
       <li key={row.id} className="rounded-[14px] bg-bg p-3">
         <p className="text-[14.5px] leading-[2]">{row.text}</p>
@@ -113,6 +120,12 @@ export function AdhkarPage() {
               </div>
             </details>
           </div>
+        )}
+        {source && (
+          <p className="mt-1 text-[10.5px] text-muted">
+            {formatSource(source)}
+            {source.note ? ` — ${source.note}` : ''}
+          </p>
         )}
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-[11px] text-muted">
@@ -191,6 +204,11 @@ export function AdhkarPage() {
 
   return (
     <div className="fade-up space-y-3">
+      <div className="rounded-[14px] border border-line bg-card px-3.5 py-2.5">
+        <p className="text-[12.5px] font-semibold">{ADHKAR_SOURCE_TITLE}</p>
+        <p className="mt-0.5 text-[11px] leading-relaxed text-muted">{ADHKAR_SOURCE_SUBTITLE}</p>
+      </div>
+
       <div className="flex items-center justify-between rounded-[14px] border border-line bg-card px-3.5 py-2.5">
         <span className="text-[12.5px] text-muted">أذكار النهارده</span>
         <span className="num text-[12px] font-semibold text-accent">
