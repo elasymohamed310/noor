@@ -20,6 +20,8 @@ import { ayahHref } from '../../lib/links';
 import { AyahMenu } from './AyahMenu';
 import { TafsirSheet } from '../tafsir/TafsirSheet';
 import { useShareImage } from '../share/ShareImage';
+import { useSurahAudio } from '../audio/useSurahAudio';
+import { AudioBar } from '../audio/AudioBar';
 
 const LONG_PRESS_MS = 450;
 const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
@@ -44,11 +46,23 @@ export function MushafPage() {
 
   const [menu, setMenu] = useState<{ surah: number; ayah: number } | null>(null);
   const [tafsir, setTafsir] = useState<{ surah: number; ayah: number } | null>(null);
+  // recitation from inside the page: the surah is whatever ayah the user asked for
+  const [audioSurah, setAudioSurah] = useState<number | null>(null);
+  const [pendingAyah, setPendingAyah] = useState<number | null>(null);
   const [toast, setToast] = useState('');
   const pressTimer = useRef<number | null>(null);
   const toastTimer = useRef<number | null>(null);
   const touchX = useRef<number | null>(null);
   const { share: shareImage, overlay: shareOverlay } = useShareImage();
+
+  const audioAyahCount = audioSurah ? quran?.surahs[audioSurah - 1]?.ayahs.length ?? 0 : 0;
+  const audio = useSurahAudio(audioSurah ?? 1, audioAyahCount || 1);
+
+  useEffect(() => {
+    if (pendingAyah === null || audioSurah === null) return;
+    audio.playFrom(pendingAyah);
+    setPendingAyah(null);
+  }, [pendingAyah, audioSurah]);
 
   const current = data ? pageData(data, page) : undefined;
   const pageSurahs = useMemo(() => (data ? surahsOnPage(data, page) : []), [data, page]);
@@ -144,10 +158,11 @@ export function MushafPage() {
             if (!hasLetter && words.length) words[words.length - 1] += ' ' + token;
             else words.push(token);
           }
+          const isPlaying = audioSurah === surah && audio.ayah === ayah;
           return words.map((word, i) => (
             <span
               key={`${surah}-${ayah}-${i}`}
-              className="mword"
+              className={'mword' + (isPlaying ? ' rounded-[6px] bg-accent-soft' : '')}
               onPointerDown={() => startPress(surah, ayah)}
               onPointerUp={cancelPress}
               onPointerLeave={cancelPress}
@@ -342,6 +357,10 @@ export function MushafPage() {
           onClose={() => setMenu(null)}
           onTafsir={() => setTafsir(menu)}
           onGoToAyah={() => navigate(ayahHref(menu.surah, menu.ayah))}
+          onListen={() => {
+            setAudioSurah(menu.surah);
+            setPendingAyah(menu.ayah);
+          }}
           onCopy={async () => {
             const text = `${ayahText(menu.surah, menu.ayah)} ﴿${surahName(menu.surah)} · ${toArabicDigits(menu.ayah)}﴾`;
             try {
@@ -373,6 +392,24 @@ export function MushafPage() {
           ayah={tafsir.ayah}
           ayahText={ayahText(tafsir.surah, tafsir.ayah)}
           onClose={() => setTafsir(null)}
+        />
+      )}
+
+      {audio.ayah !== null && audioSurah !== null && (
+        <AudioBar
+          surahName={surahName(audioSurah)}
+          ayah={audio.ayah}
+          ayahCount={audioAyahCount || 1}
+          playing={audio.playing}
+          loading={audio.loading}
+          error={audio.error}
+          onToggle={audio.toggle}
+          onNext={audio.next}
+          onPrev={audio.prev}
+          onStop={() => {
+            audio.stop();
+            setAudioSurah(null);
+          }}
         />
       )}
 
