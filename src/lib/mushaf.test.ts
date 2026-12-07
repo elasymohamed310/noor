@@ -37,6 +37,66 @@ describe('mushaf layout', () => {
     expect(pageOfAyah(data, 114, 6)).toBe(604);
   });
 
+  it('carries the same text on the reading screen as on the printed page', () => {
+    // The owner unified the reading screen on the printed text on 2026-12-07 («وحدها»);
+    // this keeps the two sources from drifting apart again.
+    const quran = JSON.parse(readFileSync('public/data/quran.json', 'utf8')) as {
+      surahs: { n: number; ayahs: string[] }[];
+    };
+    const layout = new Map<string, string>();
+    for (const page of data.pages) {
+      for (const line of page.lines) {
+        if (!line.length || line[0] !== 't') continue;
+        for (const part of line.slice(1) as MushafPart[]) {
+          const key = `${part[0]}:${part[1]}`;
+          layout.set(key, layout.has(key) ? `${layout.get(key)} ${part[2]}` : part[2]);
+        }
+      }
+    }
+    const norm = (text: string) =>
+      text
+        .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06E5-\u06E8\u0640\u08F0-\u08FF\u0653-\u0655\u200C-\u200F\uFEFF\u0621\u0660-\u0669\u06DD]/g, '')
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ؤ/g, 'و')
+        .replace(/ئ/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/\s+/g, '');
+    const diffs: string[] = [];
+    for (const surah of quran.surahs) {
+      surah.ayahs.forEach((text, i) => {
+        const key = `${surah.n}:${i + 1}`;
+        if (norm(layout.get(key) ?? '') !== norm(text)) diffs.push(key);
+      });
+    }
+    expect(diffs).toEqual([]);
+  });
+
+  it('spells the three unified ayahs exactly as the page does', () => {
+    const quran = JSON.parse(readFileSync('public/data/quran.json', 'utf8')) as {
+      surahs: { n: number; ayahs: string[] }[];
+    };
+    const wordsOf = (surah: number, ayah: number) => {
+      const words: string[] = [];
+      for (const page of data.pages) {
+        for (const line of page.lines) {
+          if (!line.length || line[0] !== 't') continue;
+          for (const part of line.slice(1) as MushafPart[]) {
+            if (part[0] === surah && part[1] === ayah) words.push(part[2]);
+          }
+        }
+      }
+      return words.join(' ');
+    };
+    for (const [s, a] of [
+      [11, 13],
+      [12, 39],
+      [12, 41],
+    ]) {
+      expect(quran.surahs[s - 1].ayahs[a - 1]).toBe(wordsOf(s, a));
+    }
+  });
+
   it('flags exactly the pages that carry a sajdah mark', () => {
     const marked = new Set<number>();
     let markedAyahs = 0;

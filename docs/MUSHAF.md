@@ -69,8 +69,10 @@ page holding the surah's first ayah (`pageOfAyah`), not to the page carrying its
 
 - 604 pages, 6236 ayahs, 82011 words, 114 surah bands, 112 basmalas.
 - Every ayah appears exactly once, in order, and none straddles a page boundary.
-- Text equals `public/data/quran.json` on 6233 / 6236 ayahs. The three differences are
-  orthographic (tatweel vs alef maqsura in 11:13, 12:39, 12:41).
+- Text equals `public/data/quran.json` on 6236 / 6236 ayahs. Three ayahs used to differ in rasm
+  (11:13, 12:39, 12:41: tatweel and alef-maqsura forms); on 2026-12-07 the owner chose to unify
+  the reading screen on the printed text («وحدها»), so those three were changed to the page's
+  spelling and the check has no exemption list any more.
 - Against the reference QPC2 dataset: 9046 / 9046 line types and 8820 / 8820 line texts
   agree.
 

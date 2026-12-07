@@ -90,23 +90,13 @@ for (const s of quran.surahs) {
     }
   });
 }
-// Three ayahs are spelled differently in the two sources (tatweel and alef-maqsura forms).
-// docs/MUSHAF.md records them; which spelling to standardize on is the owner's call, so the
-// check reports them and fails only on a new difference.
-const KNOWN_ORTHOGRAPHIC = new Set(['11:13', '12:39', '12:41']);
-const newTextDiffs = textDiffs.filter((d) => !KNOWN_ORTHOGRAPHIC.has(d.key));
-if (newTextDiffs.length) {
-  failures.push(`${newTextDiffs.length} ayahs whose text differs from quran.json`);
-  for (const d of newTextDiffs.slice(0, 5)) {
+// No exemption list: the reading screen was unified on the printed text on 2026-12-07
+// (the owner's «وحدها»), so any difference between the two is now a failure.
+if (textDiffs.length) {
+  failures.push(`${textDiffs.length} ayahs whose text differs from quran.json`);
+  for (const d of textDiffs.slice(0, 5)) {
     notes.push(`  ${d.key}\n    layout: ${d.layout}\n    app:    ${d.app}`);
   }
-}
-if (textDiffs.length) {
-  notes.push(
-    `known orthographic difference from quran.json on ${textDiffs.length} ayahs: ${textDiffs
-      .map((d) => d.key)
-      .join(', ')}`,
-  );
 }
 
 // ---- sajdah marks ---------------------------------------------------------
