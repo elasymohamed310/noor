@@ -1,54 +1,160 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import type { CSSProperties } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
-import { useQuran } from './useQuran';
+import { TOTAL_PAGES } from '../../lib/pages';
 import {
-  TOTAL_PAGES,
-  juzOfPage,
-  loadPageMeta,
-  sectionsForPage,
-} from '../../lib/pages';
+  ayahsOnPage,
+  pageData,
+  surahStartPages,
+  surahsOnPage,
+  useMushaf,
+  type MushafLine,
+  type MushafPart,
+} from '../../lib/mushaf';
+import { useQuran } from './useQuran';
+import { AyahMenu } from './AyahMenu';
+import { TafsirSheet } from '../tafsir/TafsirSheet';
+import { useShareImage } from '../share/ShareImage';
+
+const LONG_PRESS_MS = 450;
+const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
 export function MushafPage() {
   const params = useParams();
   const navigate = useNavigate();
   const page = Math.min(TOTAL_PAGES, Math.max(1, Number(params.page) || 1));
-  const { data } = useQuran();
-  const [meta, setMeta] = useState<Awaited<ReturnType<typeof loadPageMeta>> | null>(null);
+  const { data: quran } = useQuran();
+  const { data, error } = useMushaf();
   const [jump, setJump] = useState('');
-  const fontPx = useSettings((s) => s.fontPx);
-  const setFontPx = useSettings((s) => s.setFontPx);
+  const fontPx = useSettings((s) => s.mushafFontPx);
+  const setFontPx = useSettings((s) => s.setMushafFontPx);
   const setLastRead = useSettings((s) => s.setLastRead);
   const lastPage = useSettings((s) => s.mushafPage);
   const setMushafPage = useSettings((s) => s.setMushafPage);
   const khatma = useSettings((s) => s.khatma);
+  const bookmarks = useSettings((s) => s.bookmarks);
+  const toggleBookmark = useSettings((s) => s.toggleBookmark);
   const markPageRead = useSettings((s) => s.markPageRead);
   const unmarkPageRead = useSettings((s) => s.unmarkPageRead);
 
-  useEffect(() => {
-    loadPageMeta().then(setMeta).catch(() => setMeta(null));
-  }, []);
+  const [menu, setMenu] = useState<{ surah: number; ayah: number } | null>(null);
+  const [tafsir, setTafsir] = useState<{ surah: number; ayah: number } | null>(null);
+  const [toast, setToast] = useState('');
+  const pressTimer = useRef<number | null>(null);
+  const toastTimer = useRef<number | null>(null);
+  const touchX = useRef<number | null>(null);
+  const { share: shareImage, overlay: shareOverlay } = useShareImage();
+
+  const current = data ? pageData(data, page) : undefined;
+  const starts = useMemo(() => (data ? surahStartPages(data) : new Map<number, number>()), [data]);
+  const pageSurahs = useMemo(() => (data ? surahsOnPage(data, page) : []), [data, page]);
+  const pageAyahs = useMemo(() => (data ? ayahsOnPage(data, page) : []), [data, page]);
 
   useEffect(() => {
     setMushafPage(page);
-  }, [page, setMushafPage]);
+    window.scrollTo({ top: 0 });
+    const first = data ? ayahsOnPage(data, page)[0] : null;
+    if (first) setLastRead(first);
+  }, [page, data, setMushafPage, setLastRead]);
 
-  const sections = useMemo(() => (meta ? sectionsForPage(meta, page) : []), [meta, page]);
-  const juz = meta ? juzOfPage(meta, page) : 1;
-  const isRead = !!khatma && khatma.read.includes(page);
+  const go = useCallback(
+    (p: number) => navigate(`/mushaf/${Math.min(TOTAL_PAGES, Math.max(1, p))}`),
+    [navigate],
+  );
 
   useEffect(() => {
-    if (sections.length) setLastRead({ surah: sections[0].surah, ayah: sections[0].ayahs[0] });
-    window.scrollTo({ top: 0 });
-  }, [sections, setLastRead]);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') go(page + 1);
+      if (e.key === 'ArrowRight') go(page - 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [go, page]);
 
-  const go = (p: number) => navigate(`/mushaf/${Math.min(TOTAL_PAGES, Math.max(1, p))}`);
+  const notify = (message: string) => {
+    setToast(message);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(''), 1800);
+  };
 
-  if (!data || !meta) return <p className="p-4 text-center text-muted">بتحمّل…</p>;
+  const startPress = (surah: number, ayah: number) => {
+    if (pressTimer.current) window.clearTimeout(pressTimer.current);
+    pressTimer.current = window.setTimeout(() => {
+      setMenu({ surah, ayah });
+      pressTimer.current = null;
+      if (navigator.vibrate) navigator.vibrate(12);
+    }, LONG_PRESS_MS);
+  };
 
-  // RTL book: "next" (higher page) is to the left.
+  const cancelPress = () => {
+    if (pressTimer.current) {
+      window.clearTimeout(pressTimer.current);
+      pressTimer.current = null;
+    }
+  };
+
+  const ayahText = (surah: number, ayah: number) => quran?.surahs[surah - 1]?.ayahs[ayah - 1] ?? '';
+  const surahName = (surah: number) => quran?.surahs[surah - 1]?.name ?? '';
+
+  if (error) return <p className="p-4 text-center text-danger">{error}</p>;
+  if (!data || !quran || !current) return <p className="p-4 text-center text-muted">بتحمّل…</p>;
+
+  const isRead = !!khatma && khatma.read.includes(page);
+  const lastAyahOfSurah = (surah: number) => quran.surahs[surah - 1]?.ayahs.length ?? 0;
+  const centered = (line: MushafLine) => {
+    if (!line.length || line[0] !== 't') return false;
+    if (pageSurahs.includes(1)) return true; // the Fatiha page is set line by line
+    const parts = line.slice(1) as MushafPart[];
+    const last = parts[parts.length - 1];
+    return last[3] === 1 && last[1] === lastAyahOfSurah(last[0]);
+  };
+
+  const renderLine = (line: MushafLine, index: number) => {
+    if (!line.length) return <div key={index} className="mline mline--empty" aria-hidden="true" />;
+    if (line[0] === 'h') {
+      return (
+        <div key={index} className="mushaf-band">
+          <span>سورة {surahName(line[1] as number)}</span>
+        </div>
+      );
+    }
+    if (line[0] === 'b') {
+      return (
+        <div key={index} className="mline mline--center mushaf-basmala">
+          <span className="mword">{BASMALA}</span>
+        </div>
+      );
+    }
+    const parts = line.slice(1) as MushafPart[];
+    return (
+      <div key={index} className={'mline' + (centered(line) ? ' mline--center' : '')}>
+        {parts.flatMap((part) => {
+          const [surah, ayah, text, ends] = part;
+          const words = text.split(' ').filter(Boolean);
+          return words.map((word, i) => (
+            <span
+              key={`${surah}-${ayah}-${i}`}
+              className="mword"
+              onPointerDown={() => startPress(surah, ayah)}
+              onPointerUp={cancelPress}
+              onPointerLeave={cancelPress}
+              onPointerCancel={cancelPress}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              {word}
+              {i === words.length - 1 && ends === 1 && (
+                <span className="ayah-badge">{toArabicDigits(ayah)}</span>
+              )}
+            </span>
+          ));
+        })}
+      </div>
+    );
+  };
+
   return (
     <div className="fade-up space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -59,14 +165,20 @@ export function MushafPage() {
         >
           <Icon name="back" size={18} />
         </Link>
-        <div className="text-center">
-          <h1 className="text-[15px] font-bold">صفحة {toArabicDigits(page)}</h1>
-          <p className="text-[11px] text-muted">الجزء {toArabicDigits(juz)}</p>
+        <div className="min-w-0 text-center">
+          <h1 className="text-[15px] font-bold">
+            صفحة {toArabicDigits(page)}
+            <span className="text-[11px] font-normal text-muted"> · الجزء {toArabicDigits(current.juz)}</span>
+          </h1>
+          <p className="truncate text-[11px] text-muted">
+            {pageSurahs.length ? pageSurahs.map((s) => `سورة ${surahName(s)}`).join(' · ') : 'المصحف الشريف'}
+            {current.sajdah ? ' · بها سجدة' : ''}
+          </p>
         </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setFontPx(Math.max(20, fontPx - 2))}
+            onClick={() => setFontPx(Math.max(16, fontPx - 1))}
             aria-label="تصغير الخط"
             className="grid h-8 w-8 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
           >
@@ -74,7 +186,7 @@ export function MushafPage() {
           </button>
           <button
             type="button"
-            onClick={() => setFontPx(Math.min(44, fontPx + 2))}
+            onClick={() => setFontPx(Math.min(30, fontPx + 1))}
             aria-label="تكبير الخط"
             className="grid h-8 w-8 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
           >
@@ -84,47 +196,31 @@ export function MushafPage() {
       </div>
 
       <div
-        className="rounded-[18px] border border-line bg-card p-4 shadow-[var(--shadow-card)]"
+        className="mushaf-sheet"
+        style={{ '--mushaf-fs': `${fontPx}px` } as CSSProperties}
         onTouchStart={(e) => {
-          (e.currentTarget as HTMLElement).dataset.x = String(e.touches[0].clientX);
+          touchX.current = e.touches[0].clientX;
         }}
         onTouchEnd={(e) => {
-          const start = Number((e.currentTarget as HTMLElement).dataset.x);
-          const dx = e.changedTouches[0].clientX - start;
+          if (touchX.current === null) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          touchX.current = null;
           if (Math.abs(dx) > 70) go(dx > 0 ? page + 1 : page - 1);
         }}
       >
-        {sections.map((sec) => {
-          const surah = data.surahs[sec.surah - 1];
-          return (
-            <div key={sec.surah + '-' + sec.ayahs[0]}>
-              {sec.startsSurah && (
-                <>
-                  <div className="my-2 rounded-[12px] border border-gold/40 bg-gold/10 py-1.5 text-center text-[15px] font-bold">
-                    سورة {surah.name}
-                  </div>
-                  {sec.surah !== 1 && sec.surah !== 9 && (
-                    <p className="py-1 text-center text-[17px] text-muted">
-                      بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-                    </p>
-                  )}
-                </>
-              )}
-              <p className="text-justify leading-[2.1]" style={{ fontSize: fontPx }}>
-                {sec.ayahs.map((n) => (
-                  <span key={n}>
-                    <Link to={`/quran/${sec.surah}#a${n}`} className="text-inherit">
-                      {surah.ayahs[n - 1]}
-                    </Link>
-                    <span className="mx-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-gold/50 align-middle text-[11px] leading-none text-gold">
-                      {toArabicDigits(n)}
-                    </span>{' '}
-                  </span>
-                ))}
-              </p>
-            </div>
-          );
-        })}
+        <div className="mushaf-sheet__head">
+          <span>الجزء {toArabicDigits(current.juz)}</span>
+          <span className="mushaf-sheet__ornament" aria-hidden="true">
+            ❖
+          </span>
+          <span>
+            {pageSurahs.length ? `سورة ${surahName(pageSurahs[0])}` : 'المصحف'}
+          </span>
+        </div>
+        <div className="mushaf-sheet__body">{current.lines.filter((l) => l.length).map(renderLine)}</div>
+        <div className="mushaf-sheet__foot">
+          <span className="mushaf-page-number">{toArabicDigits(page)}</span>
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-2">
@@ -181,16 +277,93 @@ export function MushafPage() {
         <button type="submit" className="rounded-[12px] bg-accent px-4 py-2 text-[13px] text-white">
           روح
         </button>
+      </form>
+
+      <div className="flex items-center gap-2">
+        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[12px] border border-line bg-card px-3 py-2">
+          <Icon name="book" size={15} className="shrink-0 text-muted" />
+          <select
+            value=""
+            onChange={(e) => {
+              const s = Number(e.target.value);
+              if (s) go(starts.get(s) ?? 1);
+            }}
+            className="w-full bg-transparent text-[12.5px] outline-none"
+          >
+            <option value="">انتقل لسورة…</option>
+            {quran.surahs.map((s) => (
+              <option key={s.n} value={s.n}>
+                {s.n}. {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
         {lastPage !== page && (
           <button
             type="button"
             onClick={() => go(lastPage)}
-            className="text-[12px] text-accent"
+            className="shrink-0 text-[12px] text-accent"
           >
             آخر صفحة
           </button>
         )}
-      </form>
+      </div>
+
+      <p className="px-1 text-[11px] text-muted">
+        دوس مطول على أي كلمة تفتح خيارات الآية (تفسير، نسخ، علامة، مشاركة).
+        {pageAyahs.length > 1 ? ` · ${toArabicDigits(pageAyahs.length)} آية في الصفحة` : ''}
+      </p>
+
+      {menu && (
+        <AyahMenu
+          surah={menu.surah}
+          surahName={surahName(menu.surah)}
+          ayah={menu.ayah}
+          ayahText={ayahText(menu.surah, menu.ayah)}
+          bookmarked={bookmarks.some((b) => b.surah === menu.surah && b.ayah === menu.ayah)}
+          onClose={() => setMenu(null)}
+          onTafsir={() => setTafsir(menu)}
+          onCopy={async () => {
+            const text = `${ayahText(menu.surah, menu.ayah)} ﴿${surahName(menu.surah)} · ${toArabicDigits(menu.ayah)}﴾`;
+            try {
+              await navigator.clipboard.writeText(text);
+              notify('اتنسخت الآية');
+            } catch {
+              notify('المتصفح مش سامح بالنسخ');
+            }
+          }}
+          onBookmark={() => {
+            const marked = bookmarks.some((b) => b.surah === menu.surah && b.ayah === menu.ayah);
+            toggleBookmark({ surah: menu.surah, ayah: menu.ayah });
+            notify(marked ? 'اتشالت العلامة' : 'اتحطت علامة');
+          }}
+          onShare={() =>
+            shareImage({
+              text: ayahText(menu.surah, menu.ayah),
+              reference: `سورة ${surahName(menu.surah)} · آية ${toArabicDigits(menu.ayah)}`,
+              kind: 'ayah',
+            })
+          }
+        />
+      )}
+
+      {tafsir && (
+        <TafsirSheet
+          surah={tafsir.surah}
+          surahName={surahName(tafsir.surah)}
+          ayah={tafsir.ayah}
+          ayahText={ayahText(tafsir.surah, tafsir.ayah)}
+          onClose={() => setTafsir(null)}
+        />
+      )}
+
+      {shareOverlay}
+
+      {toast && (
+        <div className="fixed inset-x-0 bottom-24 z-50 flex justify-center">
+          <span className="rounded-full bg-ink/90 px-4 py-2 text-[12px] text-bg">{toast}</span>
+        </div>
+      )}
     </div>
   );
 }

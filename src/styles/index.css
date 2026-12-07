@@ -79,3 +79,142 @@ button {
 .fade-up {
   animation: fade-up 0.28s ease both;
 }
+
+
+/* ---------- mushaf page ---------- */
+@font-face {
+  font-family: 'Amiri Quran';
+  src: url('../assets/amiri-quran-arabic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.mushaf-sheet {
+  --mushaf-paper: #fffdf6;
+  --mushaf-ink: #1a1a17;
+  --mushaf-rule: #d8c8a2;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--mushaf-rule);
+  border-radius: 14px;
+  background: var(--mushaf-paper);
+  color: var(--mushaf-ink);
+  padding: 7px 11px 5px;
+  box-shadow: var(--shadow-card);
+}
+
+[data-theme='dark'] .mushaf-sheet {
+  --mushaf-paper: #121a16;
+  --mushaf-ink: #eaf1ec;
+  --mushaf-rule: #3b4b42;
+}
+
+.mushaf-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--mushaf-rule);
+  border-radius: 10px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.mushaf-sheet__head,
+.mushaf-sheet__foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 10.5px;
+  padding: 2px 6px;
+}
+
+.mushaf-sheet__foot {
+  justify-content: center;
+  padding-top: 3px;
+}
+
+.mushaf-sheet__ornament {
+  color: var(--gold);
+  font-size: 8px;
+}
+
+.mushaf-sheet__body {
+  position: relative;
+  padding: 1px 4px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mushaf-sheet__body::-webkit-scrollbar {
+  display: none;
+}
+
+.mline {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: calc(var(--mushaf-fs, 21px) * 1.92);
+  font-family: 'Amiri Quran', 'Noto Kufi Arabic', serif;
+  font-size: var(--mushaf-fs, 21px);
+  line-height: 1.92;
+  white-space: nowrap;
+}
+
+.mline--center {
+  justify-content: center;
+  gap: 0.22em;
+}
+
+.mword {
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ayah-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1em;
+  height: 1.1em;
+  margin-inline-start: 0.14em;
+  padding: 0 0.08em;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  color: var(--gold);
+  font-family: 'Noto Kufi Arabic', sans-serif;
+  font-size: 0.4em;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.mushaf-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--mushaf-fs, 21px) * 1.55);
+  margin: 1px 0;
+  border-top: 1px solid var(--mushaf-rule);
+  border-bottom: 1px solid var(--mushaf-rule);
+  color: var(--gold);
+  font-family: 'Noto Kufi Arabic', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.mushaf-page-number {
+  border: 1px solid var(--mushaf-rule);
+  border-radius: 999px;
+  padding: 0 9px;
+  color: var(--gold);
+  font-family: 'Amiri Quran', serif;
+  font-size: 12px;
+  line-height: 1.6;
+}

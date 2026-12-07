@@ -46,12 +46,14 @@ interface SettingsState {
   startKhatma: (targetDays: number) => void;
   setKhatmaDays: (targetDays: number) => void;
   markPageRead: (page: number) => void;
+  markPagesRead: (pages: number[]) => void;
   unmarkPageRead: (page: number) => void;
   finishKhatma: () => void;
   stopKhatma: () => void;
   theme: ThemeMode;
   city: City;
   fontPx: number;
+  mushafFontPx: number;
   method: string;
   madhab: 'shafi' | 'hanafi';
   hijriOffset: number;
@@ -70,6 +72,7 @@ interface SettingsState {
   toggleTheme: () => void;
   setCity: (city: City) => void;
   setFontPx: (px: number) => void;
+  setMushafFontPx: (px: number) => void;
   setMethod: (method: string) => void;
   setMadhab: (madhab: 'shafi' | 'hanafi') => void;
   setHijriOffset: (offset: number) => void;
@@ -102,6 +105,7 @@ export const useSettings = create<SettingsState>()(
       theme: 'auto',
       city: DEFAULT_CITY,
       fontPx: 26,
+      mushafFontPx: 21,
       method: 'egyptian',
       madhab: 'shafi',
       hijriOffset: 0,
@@ -132,6 +136,22 @@ export const useSettings = create<SettingsState>()(
           const day = todayKey();
           return {
             khatma: { ...k, read: [...k.read, page], log: { ...k.log, [day]: (k.log[day] ?? 0) + 1 } },
+          };
+        }),
+      markPagesRead: (pages) =>
+        set((state) => {
+          const k = state.khatma;
+          if (!k) return {};
+          const done = new Set(k.read);
+          const added = pages.filter((p) => !done.has(p));
+          if (!added.length) return {};
+          const day = todayKey();
+          return {
+            khatma: {
+              ...k,
+              read: [...k.read, ...added],
+              log: { ...k.log, [day]: (k.log[day] ?? 0) + added.length },
+            },
           };
         }),
       unmarkPageRead: (page) =>
@@ -166,6 +186,7 @@ export const useSettings = create<SettingsState>()(
       },
       setCity: (city) => set({ city }),
       setFontPx: (fontPx) => set({ fontPx }),
+      setMushafFontPx: (mushafFontPx) => set({ mushafFontPx }),
       setMethod: (method) => set({ method }),
       setMadhab: (madhab) => set({ madhab }),
       setHijriOffset: (hijriOffset) => set({ hijriOffset }),
