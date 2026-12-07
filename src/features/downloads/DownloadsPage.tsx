@@ -11,6 +11,15 @@ import { TAFSIR_EDITIONS } from '../tafsir/useTafsir';
 import { DATA_CACHE } from '../../lib/cacheNames';
 import { isNative } from '../../lib/notifications';
 
+/** Counts are said in words: the Arabic-Indic zero glyph is a dot, so a bare ٠ reads as a bullet. */
+export function savedLabel(count: number) {
+  if (count === 0) return 'مفيش سور محمّلة';
+  if (count === 1) return 'سورة واحدة';
+  if (count === 2) return 'سورتين';
+  if (count <= 10) return `${toArabicDigits(count)} سور`;
+  return `${toArabicDigits(count)} سورة`;
+}
+
 function mb(bytes: number) {
   return toArabicDigits((bytes / 1048576).toFixed(0));
 }
@@ -84,13 +93,8 @@ export function DownloadsPage() {
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-[var(--radius-md)] bg-surface-2 px-3 py-2.5">
             <p className="text-[11px] text-muted">جاهز أوفلاين</p>
-            <p className="mt-0.5 text-[17px] font-bold text-accent">
-              <span className="num">{toArabicDigits(doneCount)}</span>
-              <span className="num text-[11.5px] font-normal text-muted">
-                {' '}
-                من {toArabicDigits(surahs.length || 114)}
-              </span>
-            </p>
+            <p className="mt-0.5 text-[15px] font-bold leading-tight text-accent">{savedLabel(doneCount)}</p>
+            <p className="num mt-0.5 text-[10.5px] text-muted">من {toArabicDigits(surahs.length || 114)} سورة</p>
           </div>
           <div className="rounded-[var(--radius-md)] bg-surface-2 px-3 py-2.5">
             <p className="text-[11px] text-muted">المساحة المستخدمة</p>

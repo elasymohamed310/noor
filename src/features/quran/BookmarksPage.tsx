@@ -17,7 +17,7 @@ export function BookmarksPage() {
       <PageHeader
         to="/quran"
         title="العلامات المرجعية"
-        subtitle={`${toArabicDigits(bookmarks.length)} علامة محفوظة`}
+        subtitle={bookmarks.length === 0 ? 'مفيش علامات محفوظة' : `${toArabicDigits(bookmarks.length)} علامة محفوظة`}
       />
 
       {bookmarks.length === 0 && (
