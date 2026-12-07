@@ -4,3 +4,4 @@ tools-source
 android/build
 android/app/build
 .gradle
+.cache/
