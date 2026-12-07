@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { CSSProperties } from 'react';
 import { Icon } from '../../components/ui/Icon';
-import { toArabicDigits } from '../../lib/format';
+import { parseArabicNumber, toArabicDigits, toLatinDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
 import { TOTAL_PAGES } from '../../lib/pages';
 import {
@@ -270,15 +270,18 @@ export function MushafPage() {
         className="flex items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          const n = Number(jump);
-          if (n >= 1 && n <= TOTAL_PAGES) go(n);
+          const n = parseArabicNumber(jump);
+          if (n !== null && n >= 1 && n <= TOTAL_PAGES) go(n);
           setJump('');
         }}
       >
         <input
           inputMode="numeric"
           value={jump}
-          onChange={(e) => setJump(e.target.value.replace(/\D/g, '').slice(0, 3))}
+          onChange={(e) => {
+            const latin = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 3);
+            setJump(latin ? toArabicDigits(latin) : '');
+          }}
           placeholder={`روح لصفحة (١–${toArabicDigits(TOTAL_PAGES)})`}
           className="num min-w-0 flex-1 rounded-[12px] border border-line bg-card px-3 py-2 text-[13px]"
         />
