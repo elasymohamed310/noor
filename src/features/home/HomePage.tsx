@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Icon, type IconName } from '../../components/ui/Icon';
 import { useNow } from '../../hooks/useNow';
-import { countdown, formatClock } from '../../lib/format';
+import { countdown, formatClock, toArabicDigits } from '../../lib/format';
+import { ayahHref } from '../../lib/links';
+import { portionFor } from '../../lib/khatma';
 import { hijriDate, weekdayName } from '../../lib/hijri';
 import { daySlots, nextPrayer } from '../../lib/prayer';
-import { useSettings } from '../../app/store';
+import { todayKey, useSettings } from '../../app/store';
 import { CityPicker } from '../location/CityPicker';
 
 const QUICK: { to: string; label: string; icon: IconName; hint: string }[] = [
@@ -27,6 +29,9 @@ export function HomePage() {
   const madhab = useSettings((s) => s.madhab);
   const adjustments = useSettings((s) => s.adjustments);
   const hijriOffset = useSettings((s) => s.hijriOffset);
+  const lastRead = useSettings((s) => s.lastRead);
+  const mushafPage = useSettings((s) => s.mushafPage);
+  const khatma = useSettings((s) => s.khatma);
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const dayKey = now.toDateString();
@@ -37,6 +42,7 @@ export function HomePage() {
   const hijri = hijriDate(now, hijriOffset);
 
   const currentIndex = slots.reduce((acc, slot, i) => (slot.at.getTime() <= now.getTime() ? i : acc), -1);
+  const todayPortion = khatma ? portionFor(khatma, todayKey(now)) : null;
 
   return (
     <div className="fade-up space-y-3.5">
@@ -72,6 +78,69 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <Card className="p-0">
+        <div className="flex items-center justify-between px-4 pb-0.5 pt-3.5">
+          <h2 className="text-[13.5px] font-semibold">كمّل من حيث ما وقفت</h2>
+          <Link to="/mushaf/1" className="text-[12px] text-accent">
+            المصحف
+          </Link>
+        </div>
+        <div className="space-y-2 px-4 pb-3.5 pt-2">
+          <Link
+            to={lastRead ? ayahHref(lastRead.surah, lastRead.ayah) : '/quran/1'}
+            className="flex items-center gap-2.5 rounded-[14px] border border-line bg-card px-3 py-2.5"
+          >
+            <Icon name="bookmark" size={16} className="shrink-0 text-accent" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-semibold">
+                {lastRead
+                  ? `سورة ${lastRead.name ?? toArabicDigits(lastRead.surah)} · آية ${toArabicDigits(lastRead.ayah)}`
+                  : 'لسه ما علّمتش موضع'}
+              </span>
+              <span className="block text-[11px] text-muted">
+                {lastRead ? 'آخر موضع قراءة — دوس تكمّل منه' : 'افتح سورة ودوس على العلامة تحفظ موضعك'}
+              </span>
+            </span>
+            <Icon name="back" size={14} className="rotate-180 text-muted" />
+          </Link>
+
+          <Link
+            to={`/mushaf/${mushafPage}`}
+            className="flex items-center gap-2.5 rounded-[14px] border border-line bg-card px-3 py-2.5"
+          >
+            <Icon name="book" size={16} className="shrink-0 text-accent" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-semibold">
+                آخر صفحة فتحتها: {toArabicDigits(mushafPage)}
+              </span>
+              <span className="block text-[11px] text-muted">ارجع لنفس الصفحة في المصحف</span>
+            </span>
+            <Icon name="back" size={14} className="rotate-180 text-muted" />
+          </Link>
+
+          {todayPortion && (
+            <Link
+              to="/khatma"
+              className="flex items-center gap-2.5 rounded-[14px] border border-line bg-card px-3 py-2.5"
+            >
+              <Icon name="beads" size={16} className="shrink-0 text-accent" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold">
+                  ورد النهارده: {toArabicDigits(todayPortion.doneToday)} من{' '}
+                  {toArabicDigits(todayPortion.target)} صفحة
+                </span>
+                <span className="block text-[11px] text-muted">
+                  {todayPortion.doneTodayEnough
+                    ? 'خلصت وردك النهارده، تقبّل الله'
+                    : `فاضل ${toArabicDigits(Math.max(0, todayPortion.target - todayPortion.doneToday))} صفحة — افتح الختمة`}
+                </span>
+              </span>
+              <Icon name="back" size={14} className="rotate-180 text-muted" />
+            </Link>
+          )}
+        </div>
+      </Card>
 
       <Card className="p-0">
         <div className="flex items-center justify-between px-4 pb-1 pt-3.5">

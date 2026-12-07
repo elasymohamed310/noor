@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
+import { ayahHref } from '../../lib/links';
 import { todayKey, useSettings } from '../../app/store';
 import { TOTAL_PAGES } from '../../lib/pages';
 import { addDaysToKey } from '../../lib/dayKey';
@@ -14,6 +15,7 @@ const MAX_DAYS = 604;
 
 export function KhatmaPage() {
   const khatma = useSettings((s) => s.khatma);
+  const lastRead = useSettings((s) => s.lastRead);
   const startKhatma = useSettings((s) => s.startKhatma);
   const setKhatmaDays = useSettings((s) => s.setKhatmaDays);
   const finishKhatma = useSettings((s) => s.finishKhatma);
@@ -135,6 +137,22 @@ export function KhatmaPage() {
           {toArabicDigits(portion.remaining)}
         </p>
       </div>
+
+      {lastRead && (
+        <Link
+          to={ayahHref(lastRead.surah, lastRead.ayah)}
+          className="flex items-center justify-between rounded-[14px] border border-line bg-card px-3 py-2.5"
+        >
+          <span className="flex items-center gap-2 text-[12px] text-muted">
+            <Icon name="bookmark" size={15} className="text-accent" />
+            آخر موضع قراءة
+          </span>
+          <span className="text-[12.5px] font-semibold">
+            سورة {lastRead.name ?? toArabicDigits(lastRead.surah)} · آية{' '}
+            {toArabicDigits(lastRead.ayah)}
+          </span>
+        </Link>
+      )}
 
       {portion.complete ? (
         <div className="rounded-[18px] border border-gold/50 bg-gold/10 p-4 text-center">

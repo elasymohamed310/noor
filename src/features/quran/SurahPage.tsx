@@ -222,6 +222,7 @@ export function SurahPage() {
               setLastRead({
                 surah: current.n,
                 ayah: lastRead?.surah === current.n ? lastRead.ayah : 1,
+                name: current.name,
               })
             }
             aria-label="علّم موضعي"

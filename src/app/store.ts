@@ -58,7 +58,7 @@ interface SettingsState {
   madhab: 'shafi' | 'hanafi';
   hijriOffset: number;
   adjustments: Adjustments;
-  lastRead: { surah: number; ayah: number } | null;
+  lastRead: { surah: number; ayah: number; name?: string } | null;
   bookmarks: { surah: number; ayah: number; at: number }[];
   adhkarDay: string;
   adhkarProgress: Record<string, number>;
@@ -78,7 +78,7 @@ interface SettingsState {
   setHijriOffset: (offset: number) => void;
   setAdjustment: (key: PrayerKey, minutes: number) => void;
   resetAdjustments: () => void;
-  setLastRead: (pos: { surah: number; ayah: number } | null) => void;
+  setLastRead: (pos: { surah: number; ayah: number; name?: string } | null) => void;
   toggleBookmark: (pos: { surah: number; ayah: number }) => void;
   countDhikr: (id: string) => void;
   resetDhikr: (id: string) => void;

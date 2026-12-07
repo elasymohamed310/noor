@@ -57,8 +57,8 @@ export function MushafPage() {
     setMushafPage(page);
     window.scrollTo({ top: 0 });
     const first = data ? ayahsOnPage(data, page)[0] : null;
-    if (first) setLastRead(first);
-  }, [page, data, setMushafPage, setLastRead]);
+    if (first) setLastRead({ ...first, name: quran?.surahs[first.surah - 1]?.name });
+  }, [page, data, quran, setMushafPage, setLastRead]);
 
   const go = useCallback(
     (p: number) => navigate(`/mushaf/${Math.min(TOTAL_PAGES, Math.max(1, p))}`),
