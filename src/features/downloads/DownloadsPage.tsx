@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { Card, SectionTitle } from '../../components/ui/Card';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -8,8 +8,15 @@ import { reciterById, RECITERS } from '../../lib/reciters';
 import { useQuran } from '../quran/useQuran';
 import { useDownloadQueue } from './queue';
 import { TAFSIR_EDITIONS } from '../tafsir/useTafsir';
-import { DATA_CACHE } from '../../lib/cacheNames';
 import { isNative } from '../../lib/notifications';
+import {
+  cacheFiles,
+  clearFiles,
+  countCached,
+  mushafUrls,
+  offlineLabel,
+  tafsirUrls,
+} from '../../lib/offlineData';
 
 /** Counts are said in words: the Arabic-Indic zero glyph is a dot, so a bare ٠ reads as a bullet. */
 export function savedLabel(count: number) {
@@ -31,7 +38,21 @@ export function DownloadsPage() {
   const downloaded = useSettings((s) => s.downloaded);
   const { running, current, queued, error, enqueue, cancel, remove, refresh } = useDownloadQueue();
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
-  const [tafsirState, setTafsirState] = useState('');
+  const [offline, setOffline] = useState<{ mushaf: number; tafsir: number } | null>(null);
+  const [offlineBusy, setOfflineBusy] = useState<'' | 'mushaf' | 'tafsir'>('');
+  const [offlineMsg, setOfflineMsg] = useState('');
+
+  const tafsirFiles = useMemo(() => tafsirUrls(TAFSIR_EDITIONS.map((e) => e.id)), []);
+  const mushafFiles = useMemo(() => mushafUrls(), []);
+
+  const refreshOffline = useCallback(async () => {
+    const [mushaf, tafsir] = await Promise.all([countCached(mushafFiles), countCached(tafsirFiles)]);
+    setOffline({ mushaf, tafsir });
+  }, [mushafFiles, tafsirFiles]);
+
+  useEffect(() => {
+    void refreshOffline();
+  }, [refreshOffline]);
 
   useEffect(() => {
     void refresh();
@@ -47,38 +68,27 @@ export function DownloadsPage() {
   const doneCount = surahs.filter((s) => downloaded[`${reciter}:${s.n}`]).length;
   const donePercent = surahs.length ? Math.round((doneCount / surahs.length) * 100) : 0;
 
-  const prefetchTafsir = async () => {
-    if (!data) return;
-    if (typeof caches === 'undefined') {
-      setTafsirState('المتصفح ده مش بيدعم الحفظ أوفلاين');
-      return;
-    }
-    const files = TAFSIR_EDITIONS.flatMap((ed) =>
-      surahs.map(
-        (s) => `${import.meta.env.BASE_URL}data/tafsir/${ed.id}/surah-${String(s.n).padStart(3, '0')}.json`,
-      ),
+  const downloadOffline = async (id: 'mushaf' | 'tafsir', files: string[]) => {
+    setOfflineBusy(id);
+    setOfflineMsg('');
+    const run = await cacheFiles(files, (saved, total) => {
+      setOfflineMsg(`بيحمّل… ${toArabicDigits(saved)} من ${toArabicDigits(total)}`);
+    });
+    setOfflineBusy('');
+    await refreshOffline();
+    setOfflineMsg(
+      run.ok
+        ? `تمام، ${toArabicDigits(run.saved)} ملف محفوظ فعليًا أوفلاين`
+        : `وقف عند ${toArabicDigits(run.saved)} من ${toArabicDigits(run.total)} — اتأكد من النت وجرّب تاني`,
     );
-    let saved = 0;
-    try {
-      const cache = await caches.open(DATA_CACHE);
-      for (const url of files) {
-        setTafsirState(`بيحمّل… ${toArabicDigits(saved)} من ${toArabicDigits(files.length)}`);
-        const res = await fetch(url);
-        if (res.ok) await cache.put(url, res.clone());
-        // count what is really in the cache, not what the network answered
-        if (await cache.match(url)) saved += 1;
-      }
-    } catch {
-      setTafsirState(
-        `التحميل وقف عند ${toArabicDigits(saved)} من ${toArabicDigits(files.length)} — اتأكد من النت وجرّب تاني`,
-      );
-      return;
-    }
-    setTafsirState(
-      saved === files.length
-        ? `تمام، ${toArabicDigits(saved)} ملف تفسير محفوظ فعليًا أوفلاين`
-        : `حفظت ${toArabicDigits(saved)} من ${toArabicDigits(files.length)} — الباقي مش متحفظ، جرّب تاني`,
-    );
+  };
+
+  const removeOffline = async (id: 'mushaf' | 'tafsir', files: string[]) => {
+    setOfflineBusy(id);
+    await clearFiles(files);
+    setOfflineBusy('');
+    setOfflineMsg('');
+    await refreshOffline();
   };
 
   return (
@@ -181,28 +191,69 @@ export function DownloadsPage() {
       </Card>
 
       <div>
-        <SectionTitle>التفسير</SectionTitle>
+        <SectionTitle>بيانات أوفلاين</SectionTitle>
         <Card className="space-y-2.5">
-          {isNative() ? (
-            <p className="text-[12.5px] leading-relaxed text-muted">
-              التفاسير الثلاثة (المنتخب والميسر والوسيط) متضمّنة جوه التطبيق وبتشتغل أوفلاين من غير
-              تحميل.
-            </p>
-          ) : (
-            <>
-              <p className="text-[12.5px] leading-relaxed text-muted">
-                حمّل التفاسير الثلاثة (حوالي ٢٢ ميجا) عشان تشتغل أوفلاين في المتصفح.
-              </p>
-              <button
-                type="button"
-                onClick={() => void prefetchTafsir()}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-md)] border border-accent px-3 text-[12.5px] font-semibold text-accent active:bg-accent-soft"
+          {(
+            [
+              {
+                id: 'mushaf' as const,
+                title: 'صفحات المصحف (٦٠٤ صفحة)',
+                note: '١٫٦ ميجا · شكل الصفحة المطبوعة',
+                saved: offline?.mushaf ?? 0,
+                files: mushafFiles,
+              },
+              {
+                id: 'tafsir' as const,
+                title: 'التفاسير الثلاثة',
+                note: '٢٢ ميجا · المنتخب والميسر والوسيط',
+                saved: offline?.tafsir ?? 0,
+                files: tafsirFiles,
+              },
+            ] as const
+          ).map((row) => {
+            const full = row.files.length > 0 && row.saved >= row.files.length;
+            const busy = offlineBusy === row.id;
+            return (
+              <div
+                key={row.id}
+                className="flex items-start justify-between gap-2 rounded-[var(--radius-md)] border border-line bg-surface-2 p-3"
               >
-                <Icon name="download" size={15} />
-                حمّل كل التفاسير
-              </button>
-              {tafsirState && <p className="text-[12px] text-muted">{tafsirState}</p>}
-            </>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold">{row.title}</p>
+                  <p className="mt-0.5 text-[11px] text-muted">{row.note}</p>
+                  <p className={'mt-1 text-[11.5px] ' + (full ? 'text-accent' : 'text-muted')}>
+                    {busy ? 'بيتحمّل…' : offlineLabel(row.saved, row.files.length)}
+                  </p>
+                </div>
+                {full ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void removeOffline(row.id, [...row.files])}
+                    aria-label={`امسح ${row.title} من أوفلاين`}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-sm)] text-muted active:bg-bg disabled:opacity-40"
+                  >
+                    <Icon name="trash" size={16} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy || offlineBusy !== ''}
+                    onClick={() => void downloadOffline(row.id, [...row.files])}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-accent px-3 text-[12.5px] font-semibold text-accent active:bg-accent-soft disabled:opacity-40"
+                  >
+                    <Icon name="download" size={15} />
+                    حمّل
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {offlineMsg && <p className="text-[12px] text-muted">{offlineMsg}</p>}
+          {isNative() && (
+            <p className="text-[11.5px] leading-relaxed text-muted">
+              جوه التطبيق الملفات دي متضمّنة أصلًا، فالتحميل هنا للمتصفح بس.
+            </p>
           )}
         </Card>
       </div>

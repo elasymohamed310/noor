@@ -6,7 +6,9 @@ import {
   pageOfAyah,
   surahStartPages,
   surahsOnPage,
+  surahsWithTextOnPage,
   type MushafData,
+  type MushafPart,
 } from './mushaf';
 
 const data: MushafData = JSON.parse(readFileSync('public/data/mushaf.json', 'utf8'));
@@ -33,6 +35,35 @@ describe('mushaf layout', () => {
     expect(pageOfAyah(data, 2, 255)).toBe(42); // Ayat al-Kursi
     expect(pageOfAyah(data, 18, 1)).toBe(293);
     expect(pageOfAyah(data, 114, 6)).toBe(604);
+  });
+
+  it('flags exactly the pages that carry a sajdah mark', () => {
+    const marked = new Set<number>();
+    let markedAyahs = 0;
+    for (const page of data.pages) {
+      for (const line of page.lines) {
+        if (!line.length || line[0] !== 't') continue;
+        for (const part of line.slice(1) as MushafPart[]) {
+          if (part[2].includes('۩')) {
+            markedAyahs += 1;
+            marked.add(page.p);
+          }
+        }
+      }
+    }
+    expect(markedAyahs).toBe(15);
+    const flagged = data.pages.filter((p) => p.sajdah).map((p) => p.p);
+    expect(flagged.sort((a, b) => a - b)).toEqual([...marked].sort((a, b) => a - b));
+  });
+
+  it('names the surahs whose text is on the page, not the band at its foot', () => {
+    // Page 341 is al-Hajj 73-78 with al-Mu'minun's band printed on the last line.
+    expect(surahsWithTextOnPage(data, 341)).toEqual([22]);
+    expect(surahsOnPage(data, 341)).toEqual([23]);
+    // A page that really opens a surah reports it.
+    expect(surahsWithTextOnPage(data, 1)).toEqual([1]);
+    expect(surahsWithTextOnPage(data, 2)).toEqual([2]);
+    expect(surahsWithTextOnPage(data, 604)).toEqual([112, 113, 114]);
   });
 
   it('covers all 6236 ayahs exactly once', () => {

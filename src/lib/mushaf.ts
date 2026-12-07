@@ -98,6 +98,14 @@ export function surahsOnPage(data: MushafData, page: number): number[] {
   return list;
 }
 
+/** Surahs whose text is on this page. A surah band printed on the page's last line belongs
+ * to the surah that starts on the next page, so it is not counted here. */
+export function surahsWithTextOnPage(data: MushafData, page: number): number[] {
+  const out: number[] = [];
+  for (const { surah } of ayahsOnPage(data, page)) if (!out.includes(surah)) out.push(surah);
+  return out;
+}
+
 /** Every ayah on a page, in order. */
 export function ayahsOnPage(data: MushafData, page: number): { surah: number; ayah: number }[] {
   const p = pageData(data, page);

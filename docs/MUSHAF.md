@@ -50,6 +50,21 @@ of order, an ayah split across two pages, wrong surah band count (114), wrong ba
 boundaries disagreeing with `public/data/pages.json`, or (with `--ref`) a line-type or
 line-text disagreement with the reference dataset.
 
+## Sajdah marks
+
+The prostration mark (۩) is part of the ayah text, and the page header says "بها سجدة" only on
+pages that carry it. `scripts/build-mushaf.mjs` derives the page flag from the mark itself: the
+API's per-verse `sajdah` field misses 22:77 and 96:19, which the print marks, so the flag used to
+disagree with the text on two pages. `scripts/verify-mushaf.mjs` now fails if the flags and the
+marks drift apart, and `src/lib/mushaf.test.ts` checks the same thing (15 ayahs on 15 pages).
+
+## Surah names on a page
+
+A surah band can be printed on the last line of the page before the surah starts (al-Mu'minun's
+band sits at the foot of page 341, whose text is al-Hajj 73-78). The page header therefore names
+the surahs whose *text* is on the page (`surahsWithTextOnPage`), and "انتقل لسورة" jumps to the
+page holding the surah's first ayah (`pageOfAyah`), not to the page carrying its band.
+
 ## Last verification run
 
 - 604 pages, 6236 ayahs, 82011 words, 114 surah bands, 112 basmalas.

@@ -8,8 +8,9 @@ import { TOTAL_PAGES } from '../../lib/pages';
 import {
   ayahsOnPage,
   pageData,
-  surahStartPages,
+  pageOfAyah,
   surahsOnPage,
+  surahsWithTextOnPage,
   useMushaf,
   type MushafLine,
   type MushafPart,
@@ -49,8 +50,8 @@ export function MushafPage() {
   const { share: shareImage, overlay: shareOverlay } = useShareImage();
 
   const current = data ? pageData(data, page) : undefined;
-  const starts = useMemo(() => (data ? surahStartPages(data) : new Map<number, number>()), [data]);
   const pageSurahs = useMemo(() => (data ? surahsOnPage(data, page) : []), [data, page]);
+  const textSurahs = useMemo(() => (data ? surahsWithTextOnPage(data, page) : []), [data, page]);
   const pageAyahs = useMemo(() => (data ? ayahsOnPage(data, page) : []), [data, page]);
 
   useEffect(() => {
@@ -180,7 +181,7 @@ export function MushafPage() {
             <span className="text-[11px] font-normal text-muted"> · الجزء {toArabicDigits(current.juz)}</span>
           </h1>
           <p className="truncate text-[11px] text-muted">
-            {pageSurahs.length ? pageSurahs.map((s) => `سورة ${surahName(s)}`).join(' · ') : 'المصحف الشريف'}
+            {textSurahs.length ? textSurahs.map((s) => `سورة ${surahName(s)}`).join(' · ') : 'المصحف الشريف'}
             {current.sajdah ? ' · بها سجدة' : ''}
           </p>
         </div>
@@ -223,7 +224,7 @@ export function MushafPage() {
             ❖
           </span>
           <span>
-            {pageSurahs.length ? `سورة ${surahName(pageSurahs[0])}` : 'المصحف'}
+            {textSurahs.length ? `سورة ${surahName(textSurahs[0])}` : 'المصحف'}
           </span>
         </div>
         <div className="mushaf-sheet__body">{current.lines.filter((l) => l.length).map(renderLine)}</div>
@@ -298,7 +299,9 @@ export function MushafPage() {
             value=""
             onChange={(e) => {
               const s = Number(e.target.value);
-              if (s) go(starts.get(s) ?? 1);
+              // land on the page that holds the surah's first ayah: a surah band printed on the
+              // page before it would otherwise open a page of the previous surah
+              if (s) go(data ? pageOfAyah(data, s, 1) : 1);
             }}
             className="min-h-[44px] w-full bg-transparent text-[12.5px] outline-none"
           >

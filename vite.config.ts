@@ -40,6 +40,9 @@ export default defineConfig({
           // core data only (not the 22 MB of tafsir, not the 1.6 MB mushaf layout): so the Quran
           // and adhkar open offline on the first visit, and the mushaf loads on demand
           'data/{quran,pages,adhkar,cities,manifest}.json',
+          // the adhan is a notification sound in the native app and the only audio the web
+          // app needs offline: 1.8 MB, worth having from the first visit
+          'audio/adhan-tobar.mp3',
         ],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',

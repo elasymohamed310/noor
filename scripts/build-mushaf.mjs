@@ -200,6 +200,15 @@ function buildPage(p) {
 const out = [];
 for (let p = 1; p <= 604; p++) out.push(buildPage(p));
 
+// The API's per-verse `sajdah` flag misses 22:77 and 96:19, which the print marks with ۩.
+// Derive the page flag from the mark in the text, so the page header can never disagree
+// with what is printed on the page.
+for (const page of out) {
+  page.sajdah = page.lines.some(
+    (line) => line[0] === 't' && line.slice(1).some((part) => part[2].includes('۩')),
+  );
+}
+
 const payload = {
   source:
     'Quran.com API v4 (QPC Hafs page/line layout, text_uthmani). Band and basmala rows derived from surah start positions.',
