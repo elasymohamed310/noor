@@ -62,4 +62,12 @@ describe('adhkar evidence notes', () => {
     expect(text).toContain('لَا يَمُوتُ');
     expect(text).not.toContain('لاِ');
   });
+
+  it('01-09 is labelled as a saying of Abu al-Darda, not a Prophetic hadith', () => {
+    const note = adhkarNote(0, 8)!;
+    expect(note.attribution).toContain('أبي الدرداء');
+    expect(note.attribution).toContain('موقوف');
+    const others = Object.entries(ADHKAR_NOTES).filter(([k]) => k !== '0:8');
+    expect(others.every(([, n]) => !n.attribution)).toBe(true);
+  });
 });

@@ -91,7 +91,10 @@ export function AdhkarPage() {
         <p className="text-[14.5px] leading-[2]">{row.text}</p>
         {note && (
           <details className="mt-1 rounded-[10px] border border-gold/40 bg-gold/10 p-2 text-[11.5px] leading-relaxed text-ink">
-            <summary className="cursor-pointer">{STATUS_LABELS[note.status]}</summary>
+            <summary className="cursor-pointer">
+              {STATUS_LABELS[note.status]}
+              {note.attribution && <span className="mt-0.5 block font-semibold">{note.attribution}</span>}
+            </summary>
             <div className="mt-1 space-y-1">
               <p className="text-muted">المصدر: {note.refs.join(' ، ')}</p>
               {note.caveat && <p>{note.caveat}</p>}

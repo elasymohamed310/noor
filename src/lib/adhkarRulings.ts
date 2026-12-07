@@ -35,8 +35,10 @@ export interface AdhkarNote {
   /** where the wording itself is published */
   refs: string[];
   rulings: AdhkarRuling[];
-  /** an honest caveat about the wording or its attribution, when one applies */
+  /** an honest caveat about the wording, when one applies */
   caveat?: string;
+  /** shown next to the status, always visible: how the wording is attributed */
+  attribution?: string;
 }
 
 /** worksheet id (1-based "section-item") -> note */
@@ -123,7 +125,8 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
       },
       { who: 'ابن باز', source: 'مجموع فتاوى ابن باز ٩/٢٩٤', verdict: 'موقوف إسناده جيد' },
     ],
-    caveat: 'الأثر موقوف على أبي الدرداء رضي الله عنه، مش حديثًا مرفوعًا للنبي ﷺ.',
+    attribution: 'أثر موقوف على أبي الدرداء رضي الله عنه، مش حديث نبوي',
+    caveat: 'يعني ده كلام صحابي، مش كلام النبي ﷺ، والنص زي ما هو.',
   },
   '01-15': {
     status: 'disputed',
