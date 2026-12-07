@@ -29,7 +29,7 @@ export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props
         role="dialog"
         aria-modal="true"
         aria-label={`تفسير ${surahName} آية ${ayah}`}
-        className="flex max-h-[88vh] w-full max-w-[560px] flex-col rounded-t-[22px] bg-card"
+        className="flex max-h-[88vh] w-full max-w-[560px] flex-col rounded-t-[var(--radius-xl)] bg-card"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
@@ -51,7 +51,7 @@ export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props
               type="button"
               onClick={() => setEdition(item.id)}
               className={
-                'flex-1 rounded-[12px] border px-2 py-2 text-center text-[12px] ' +
+                'min-h-[48px] flex-1 rounded-[var(--radius-md)] border px-2 py-2 text-center text-[12px] ' +
                 (edition === item.id
                   ? 'border-accent bg-accent-soft font-semibold text-accent'
                   : 'border-line text-muted')
@@ -64,7 +64,7 @@ export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props
         </div>
 
         <div className="overflow-y-auto px-4 pb-6 pt-3">
-          <p className="mb-3 rounded-[12px] bg-bg p-3 text-[14px] leading-[2] text-ink/90">{ayahText}</p>
+          <p className="mb-3 rounded-[var(--radius-md)] border-s-2 border-accent/30 bg-bg p-3.5 text-[15px] leading-[2] text-ink/90">{ayahText}</p>
 
           {loading && <p className="py-6 text-center text-[13px] text-muted">بنجيب التفسير…</p>}
           {error && (

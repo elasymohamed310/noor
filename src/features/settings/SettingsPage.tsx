@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, SectionTitle } from '../../components/ui/Card';
+import { ChoiceGroup, FieldLabel, Stepper, Switch } from '../../components/ui/Choice';
 import { toArabicDigits } from '../../lib/format';
 import { METHODS, PRAYER_LABELS, PRAYER_ORDER } from '../../lib/prayer';
 import { DATA_DEFAULTS, todayKey, useSettings } from '../../app/store';
@@ -11,11 +12,22 @@ import { applyBackup, buildBackup, readBackup } from '../../lib/backup';
 import { PrivacySection } from './PrivacySection';
 import type { ThemeMode } from '../../types';
 
+const MADHAB_OPTIONS: { id: 'shafi' | 'hanafi'; label: string }[] = [
+  { id: 'shafi', label: 'الجمهور (شافعي)' },
+  { id: 'hanafi', label: 'الحنفي' },
+];
+
+const HIJRI_OPTIONS: { id: number; label: string }[] = [
+  { id: -1, label: '−١ يوم' },
+  { id: 0, label: 'مطابق' },
+  { id: 1, label: '+١ يوم' },
+];
+
 const REPEAT_LABELS: Record<number, string> = {
   1: 'مرة',
   2: 'مرتين',
   3: '٣ مرات',
-  5: 'خمس مرات',
+  5: '٥ مرات',
 };
 
 const THEMES: { id: ThemeMode; label: string }[] = [
@@ -115,11 +127,11 @@ export function SettingsPage() {
         <SectionTitle>المواقيت</SectionTitle>
         <Card className="space-y-3">
           <label className="block">
-            <span className="mb-1 block text-[12.5px] text-muted">طريقة الحساب</span>
+            <FieldLabel>طريقة الحساب</FieldLabel>
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className="w-full rounded-[12px] border border-line bg-bg px-3 py-2.5 text-[13.5px]"
+              className="min-h-[44px] w-full rounded-[var(--radius-md)] border border-line bg-bg px-3 py-2.5 text-[13.5px]"
             >
               {METHODS.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -129,64 +141,38 @@ export function SettingsPage() {
             </select>
           </label>
 
-          <div>
-            <span className="mb-1 block text-[12.5px] text-muted">مذهب وقت العصر</span>
-            <div className="grid grid-cols-2 gap-2">
-              {(
-                [
-                  { id: 'shafi', label: 'الجمهور (شافعي)' },
-                  { id: 'hanafi', label: 'الحنفي' },
-                ] as const
-              ).map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => setMadhab(option.id)}
-                  className={
-                    'rounded-[12px] border px-3 py-2 text-[12.5px] ' +
-                    (madhab === option.id
-                      ? 'border-accent bg-accent-soft font-semibold text-accent'
-                      : 'border-line text-muted')
-                  }
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ChoiceGroup
+            label="مذهب وقت العصر"
+            columns={2}
+            value={madhab}
+            options={MADHAB_OPTIONS}
+            onChange={setMadhab}
+          />
 
           <div>
             <div className="mb-1 flex items-center justify-between">
               <span className="text-[12.5px] text-muted">تعديل يدوي بالدقايق</span>
-              <button type="button" onClick={resetAdjustments} className="text-[11.5px] text-accent">
+              <button
+                type="button"
+                onClick={resetAdjustments}
+                className="inline-flex min-h-[44px] items-center px-1 text-[11.5px] text-accent"
+              >
                 صفّر الكل
               </button>
             </div>
             <ul className="divide-y divide-line rounded-[12px] border border-line">
               {PRAYER_ORDER.filter((key) => key !== 'sunrise').map((key) => (
-                <li key={key} className="flex items-center justify-between px-3 py-1.5">
+                <li key={key} className="flex min-h-[52px] items-center justify-between px-3 py-1">
                   <span className="text-[13px]">{PRAYER_LABELS[key]}</span>
-                  <span className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label={'أنقص ' + PRAYER_LABELS[key]}
-                      onClick={() => setAdjustment(key, Math.max(-30, adjustments[key] - 1))}
-                      className="grid h-7 w-7 place-items-center rounded-[9px] border border-line text-[15px] leading-none"
-                    >
-                      −
-                    </button>
-                    <span className="num w-8 text-center text-[12.5px]">
-                      {toArabicDigits(adjustments[key] > 0 ? `+${adjustments[key]}` : adjustments[key])}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={'زوّد ' + PRAYER_LABELS[key]}
-                      onClick={() => setAdjustment(key, Math.min(30, adjustments[key] + 1))}
-                      className="grid h-7 w-7 place-items-center rounded-[9px] border border-line text-[15px] leading-none"
-                    >
-                      +
-                    </button>
-                  </span>
+                  <Stepper
+                    label={PRAYER_LABELS[key]}
+                    value={adjustments[key]}
+                    min={-30}
+                    max={30}
+                    unit=" د"
+                    zeroLabel="مضبوط"
+                    onChange={(value) => setAdjustment(key, value)}
+                  />
                 </li>
               ))}
             </ul>
@@ -196,28 +182,17 @@ export function SettingsPage() {
 
       <div>
         <SectionTitle>التاريخ الهجري</SectionTitle>
-        <Card className="flex items-center justify-between">
+        <Card className="space-y-3">
           <div>
             <p className="text-[13px]">تعديل يوم الهجري</p>
             <p className="text-[11px] text-muted">التاريخ على تقويم أم القرى، ودار الإفتاء ممكن تختلف يوم. عدّل هنا لمطابقة إعلانها</p>
           </div>
-          <div className="flex items-center gap-2">
-            {[-1, 0, 1].map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setHijriOffset(value)}
-                className={
-                  'num grid h-11 w-11 place-items-center rounded-[10px] border text-[12.5px] ' +
-                  (hijriOffset === value
-                    ? 'border-accent bg-accent-soft font-semibold text-accent'
-                    : 'border-line text-muted')
-                }
-              >
-                {value === 0 ? '٠' : toArabicDigits(value > 0 ? `+${value}` : value)}
-              </button>
-            ))}
-          </div>
+          <ChoiceGroup
+            columns={3}
+            value={hijriOffset}
+            options={HIJRI_OPTIONS}
+            onChange={setHijriOffset}
+          />
         </Card>
       </div>
 
@@ -230,47 +205,18 @@ export function SettingsPage() {
               سطر قصير تحت كل ذكر من الأذكار اللي اتوثقت، ويتفتح على كلام العلماء بمراجعه
             </p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={adhkarRulings}
-            aria-label="إظهار حكم الحديث جنب الذكر"
-            onClick={() => setAdhkarRulings(!adhkarRulings)}
-            className={
-              'relative h-7 w-12 shrink-0 rounded-full border transition-colors ' +
-              (adhkarRulings ? 'border-accent bg-accent' : 'border-line bg-bg')
-            }
-          >
-            <span
-              className={
-                'absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow transition-all ' +
-                (adhkarRulings ? 'start-1' : 'end-1')
-              }
-            />
-          </button>
+          <Switch
+            checked={adhkarRulings}
+            onChange={setAdhkarRulings}
+            label="إظهار حكم الحديث جنب الذكر"
+          />
         </Card>
       </div>
 
       <div>
         <SectionTitle>المظهر</SectionTitle>
         <Card className="space-y-3">
-          <div className="grid grid-cols-3 gap-2">
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTheme(t.id)}
-                className={
-                  'rounded-[12px] border px-3 py-2 text-[13px] ' +
-                  (theme === t.id
-                    ? 'border-accent bg-accent-soft font-semibold text-accent'
-                    : 'border-line text-muted')
-                }
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <ChoiceGroup columns={3} value={theme} options={THEMES} onChange={setTheme} />
           <div>
             <div className="mb-1 flex items-center justify-between text-[13px]">
               <span>حجم خط المصحف</span>
@@ -323,7 +269,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => setRepeat(value)}
                   className={
-                    'num min-h-[44px] flex-1 rounded-[11px] border px-2 py-2 text-[12px] ' +
+                    'num min-h-[44px] flex-1 whitespace-nowrap rounded-[11px] border px-1.5 py-2 text-[12px] ' +
                     (repeat === value
                       ? 'border-accent bg-accent-soft font-semibold text-accent'
                       : 'border-line text-muted')

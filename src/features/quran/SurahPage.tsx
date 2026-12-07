@@ -194,7 +194,7 @@ export function SurahPage() {
           <button
             type="button"
             onClick={() => audio.playFrom(audio.ayah ?? 1)}
-            className="flex items-center gap-1 text-[11.5px] text-accent"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-md)] border border-line px-2.5 text-[12px] text-accent"
           >
             <Icon name="play" size={14} />
             اسمع
@@ -203,16 +203,24 @@ export function SurahPage() {
             <button
               type="button"
               onClick={download.cancel}
-              className="num text-[11.5px] text-muted"
+              className="num inline-flex min-h-[44px] items-center px-1.5 text-[11.5px] text-muted"
             >
               {toArabicDigits(download.progress.done)}/{toArabicDigits(download.progress.total)} · وقّف
             </button>
           ) : download.isDownloaded ? (
-            <button type="button" onClick={download.remove} className="text-[11.5px] text-accent">
+            <button
+              type="button"
+              onClick={download.remove}
+              className="inline-flex min-h-[44px] items-center px-1.5 text-[11.5px] text-accent"
+            >
               محمّلة ✓
             </button>
           ) : (
-            <button type="button" onClick={download.download} className="text-[11.5px] text-muted">
+            <button
+              type="button"
+              onClick={download.download}
+              className="inline-flex min-h-[44px] items-center px-1.5 text-[11.5px] text-muted"
+            >
               حمّل السورة
             </button>
           )}
@@ -226,7 +234,7 @@ export function SurahPage() {
               })
             }
             aria-label="علّم موضعي"
-            className="text-accent"
+            className="grid h-11 w-11 place-items-center rounded-[var(--radius-md)] border border-line text-accent"
           >
             <Icon name="bookmark" size={14} />
           </button>

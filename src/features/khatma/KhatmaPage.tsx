@@ -57,12 +57,12 @@ export function KhatmaPage() {
           <p className="mt-0.5 text-[11.5px] text-muted">
             من يوم واحد لحد ٦٠٤ يوم — الورد بيتوزّع على الأيام اللي فاضلة.
           </p>
-          <div className="mt-3 flex items-center justify-center gap-4">
+          <div className="mx-auto mt-3 flex w-fit items-center justify-center gap-3 rounded-full border border-line bg-bg p-1.5">
             <button
               type="button"
               aria-label="أيام أقل"
               onClick={() => setCustomDays((d) => Math.max(1, d - 5))}
-              className="grid h-11 w-11 place-items-center rounded-full border border-line text-[18px]"
+              className="grid h-11 w-11 place-items-center rounded-full bg-card text-[18px] shadow-[var(--shadow-1)] active:scale-95"
             >
               −
             </button>
@@ -73,7 +73,7 @@ export function KhatmaPage() {
               type="button"
               aria-label="أيام أكثر"
               onClick={() => setCustomDays((d) => Math.min(MAX_DAYS, d + 5))}
-              className="grid h-11 w-11 place-items-center rounded-full border border-line text-[18px]"
+              className="grid h-11 w-11 place-items-center rounded-full bg-card text-[18px] shadow-[var(--shadow-1)] active:scale-95"
             >
               +
             </button>
