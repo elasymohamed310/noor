@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ayahHref } from '../../lib/links';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { queryWords } from '../../lib/arabic';
@@ -100,7 +101,7 @@ export function QuranPage() {
             {hits.map((hit) => (
               <li key={`${hit.surah}-${hit.ayah}`}>
                 <Link
-                  to={`/quran/${hit.surah}`}
+                  to={ayahHref(hit.surah, hit.ayah)}
                   className="block rounded-[16px] border border-line bg-card px-3.5 py-3 shadow-[var(--shadow-card)]"
                 >
                   <span className="mb-1 flex items-center justify-between text-[11px] text-accent">

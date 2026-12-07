@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
+import { ayahFromHash } from '../../lib/links';
 import { useQuran } from './useQuran';
 import { TafsirSheet } from '../tafsir/TafsirSheet';
 import { AyahMenu } from './AyahMenu';
@@ -47,9 +48,9 @@ export function SurahPage() {
   }, [audio.ayah]);
 
   useEffect(() => {
-    const m = /^#a(\d+)$/.exec(hash);
-    if (!m || !data) return;
-    const node = ayahRefs.current[Number(m[1]) - 1];
+    const ayah = ayahFromHash(hash);
+    if (ayah === null || !data) return;
+    const node = ayahRefs.current[ayah - 1];
     if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center' });
   }, [hash, data]);
 

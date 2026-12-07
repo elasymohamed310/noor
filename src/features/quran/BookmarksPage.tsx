@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ayahHref } from '../../lib/links';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
@@ -40,7 +41,7 @@ export function BookmarksPage() {
               className="rounded-[16px] border border-line bg-card p-3 shadow-[var(--shadow-card)]"
             >
               <div className="mb-1 flex items-center justify-between">
-                <Link to={`/quran/${bookmark.surah}`} className="text-[11.5px] text-accent">
+                <Link to={ayahHref(bookmark.surah, bookmark.ayah)} className="text-[11.5px] text-accent">
                   سورة {surah?.name ?? bookmark.surah} · آية {toArabicDigits(bookmark.ayah)}
                 </Link>
                 <button
