@@ -7,6 +7,8 @@ import { TOTAL_PAGES } from '../../lib/pages';
 import { addDaysToKey } from '../../lib/dayKey';
 import { firstUnreadPage, finishBy, portionFor, streak } from '../../lib/khatma';
 
+const DAY_LABELS = ['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
+
 const PLANS = [7, 15, 30, 60, 90];
 const MAX_DAYS = 604;
 
@@ -151,7 +153,9 @@ export function KhatmaPage() {
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-semibold text-accent">ورد النهارده</span>
             <span className="num text-[12px] text-accent">
-              {toArabicDigits(Math.min(portion.doneToday, portion.target))} / {toArabicDigits(portion.target)}
+              {toArabicDigits(Math.min(portion.doneToday, portion.target))}
+              <span className="mx-1 font-normal text-muted">من</span>
+              {toArabicDigits(portion.target)}
             </span>
           </div>
           <p className="mt-1 text-[13px]">
@@ -221,10 +225,8 @@ export function KhatmaPage() {
                   style={{ height }}
                   title={`${day}: ${value}`}
                 />
-                <span className="text-[9.5px] text-muted">
-                  {new Intl.DateTimeFormat('ar-EG', { weekday: 'narrow' }).format(
-                    new Date(`${day}T12:00:00`),
-                  )}
+                <span className="text-[10px] text-muted">
+                  {DAY_LABELS[new Date(`${day}T12:00:00`).getDay()]}
                 </span>
               </div>
             );
