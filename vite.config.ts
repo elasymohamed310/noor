@@ -34,7 +34,11 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        globPatterns: [
+          '**/*.{js,css,html,png,svg,woff2}',
+          // core data only (not the 22 MB of tafsir): so the Quran, adhkar and mushaf open offline on the first visit
+          'data/{quran,mushaf,pages,adhkar,cities,manifest}.json',
+        ],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
         runtimeCaching: [

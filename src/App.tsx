@@ -1,21 +1,22 @@
-import { useEffect } from 'react';
+import { lazy, useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { HomePage } from './features/home/HomePage';
 import { QuranPage } from './features/quran/QuranPage';
-import { MushafPage } from './features/quran/MushafPage';
-import { DownloadsPage } from './features/downloads/DownloadsPage';
-import { KhatmaPage } from './features/khatma/KhatmaPage';
-import { SurahPage } from './features/quran/SurahPage';
-import { BookmarksPage } from './features/quran/BookmarksPage';
-import { TasbihPage } from './features/tasbih/TasbihPage';
-import { CalendarPage } from './features/calendar/CalendarPage';
-import { AdhkarPage } from './features/adhkar/AdhkarPage';
-import { QiblaPage } from './features/qibla/QiblaPage';
-import { SettingsPage } from './features/settings/SettingsPage';
-import { MonthTimesPage } from './features/times/MonthTimesPage';
 import { useSettings } from './app/store';
 import { resync } from './features/settings/NotificationsSection';
+
+const MushafPage = lazy(() => import('./features/quran/MushafPage').then((m) => ({ default: m.MushafPage })));
+const DownloadsPage = lazy(() => import('./features/downloads/DownloadsPage').then((m) => ({ default: m.DownloadsPage })));
+const KhatmaPage = lazy(() => import('./features/khatma/KhatmaPage').then((m) => ({ default: m.KhatmaPage })));
+const SurahPage = lazy(() => import('./features/quran/SurahPage').then((m) => ({ default: m.SurahPage })));
+const BookmarksPage = lazy(() => import('./features/quran/BookmarksPage').then((m) => ({ default: m.BookmarksPage })));
+const TasbihPage = lazy(() => import('./features/tasbih/TasbihPage').then((m) => ({ default: m.TasbihPage })));
+const CalendarPage = lazy(() => import('./features/calendar/CalendarPage').then((m) => ({ default: m.CalendarPage })));
+const AdhkarPage = lazy(() => import('./features/adhkar/AdhkarPage').then((m) => ({ default: m.AdhkarPage })));
+const QiblaPage = lazy(() => import('./features/qibla/QiblaPage').then((m) => ({ default: m.QiblaPage })));
+const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const MonthTimesPage = lazy(() => import('./features/times/MonthTimesPage').then((m) => ({ default: m.MonthTimesPage })));
 
 function useTheme() {
   const theme = useSettings((s) => s.theme);
