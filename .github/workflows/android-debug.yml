@@ -28,7 +28,10 @@ jobs:
         run: |
           mkdir -p ~/.android
           cp scripts/noor-debug.keystore ~/.android/debug.keystore
-      - name: Declare location permissions (TECH-06)
+      - name: Noor launcher icons (replace the default Capacitor ones)
+        continue-on-error: true
+        run: bash scripts/android-icons.sh android/app/src/main/res
+      - name: Declare permissions (location, notifications, exact alarms)
         run: node scripts/android-manifest.mjs android/app/src/main/AndroidManifest.xml
       - name: Bundle adhan sound as a notification sound
         run: |
