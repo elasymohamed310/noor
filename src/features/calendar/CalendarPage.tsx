@@ -122,7 +122,7 @@ export function CalendarPage() {
             <p key={item.id + item.date.toISOString()} className="text-[12px] text-muted">
               <span className="text-ink">{toArabicDigits(item.date.getDate())} {monthLabel.split(' ')[0]}</span> ·{' '}
               {item.name} {item.note ? `(${item.note})` : ''}
-              {item.disputed && <span className="text-gold"> ({DISPUTED_LABEL})</span>}
+              {item.disputed && <span className="text-ink/80"> ({DISPUTED_LABEL})</span>}
             </p>
           ))}
         </Card>
@@ -134,7 +134,7 @@ export function CalendarPage() {
           <div key={item.id + item.date.toISOString()} className="flex items-center justify-between text-[12px]">
             <span>
               {item.name}
-              {item.disputed && <span className="text-[10.5px] text-gold"> ({DISPUTED_LABEL})</span>}
+              {item.disputed && <span className="text-[10.5px] text-ink/80"> ({DISPUTED_LABEL})</span>}
             </span>
             <span className="text-muted">
               {item.daysAway === 0 ? 'النهارده' : `فاضل ${toArabicDigits(item.daysAway)} يوم`}

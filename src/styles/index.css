@@ -4,11 +4,13 @@
   --bg: #f6f7f4;
   --card: #ffffff;
   --text: #15201c;
-  --muted: #6b7a73;
+  --muted: #5a6962;
   --line: #e4e8e3;
   --accent: #0f766e;
   --accent-deep: #0b5f58;
   --accent-soft: #e6f2ef;
+  --hero-from: #0f766e;
+  --hero-to: #0b5f58;
   --gold: #b4894a;
   --danger: #b91c1c;
   --shadow-card: 0 1px 2px rgba(16, 32, 28, 0.06), 0 6px 18px rgba(16, 32, 28, 0.05);
@@ -23,6 +25,8 @@
   --accent: #2dd4bf;
   --accent-deep: #12433d;
   --accent-soft: #12312c;
+  --hero-from: #0f6b63;
+  --hero-to: #0b4a45;
   --gold: #d3a86a;
   --danger: #f87171;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -37,6 +41,8 @@
   --color-accent: var(--accent);
   --color-accent-deep: var(--accent-deep);
   --color-accent-soft: var(--accent-soft);
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
   --color-gold: var(--gold);
   --color-danger: var(--danger);
   --font-sans: "Noto Kufi Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
@@ -78,6 +84,17 @@ button {
 
 .fade-up {
   animation: fade-up 0.28s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 

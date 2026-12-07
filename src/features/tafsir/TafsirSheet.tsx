@@ -26,6 +26,9 @@ export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props
   return createPortal(
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40" onClick={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`تفسير ${surahName} آية ${ayah}`}
         className="flex max-h-[88vh] w-full max-w-[560px] flex-col rounded-t-[22px] bg-card"
         onClick={(e) => e.stopPropagation()}
       >
@@ -36,7 +39,7 @@ export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props
             </h2>
             <p className="text-[11px] text-muted">اضغط على تبويب تاني لو التفسير مش موجود</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="إغلاق" className="text-muted">
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="grid h-10 w-10 place-items-center text-muted">
             <Icon name="close" size={18} />
           </button>
         </div>
@@ -73,7 +76,7 @@ export function TafsirSheet({ surah, surahName, ayah, ayahText, onClose }: Props
           {!loading && !error && entry && (
             <>
               {!entry.exact && (
-                <p className="mb-2 rounded-[10px] bg-gold/10 p-2 text-[11.5px] leading-relaxed text-gold">
+                <p className="mb-2 rounded-[10px] border border-gold/40 bg-gold/10 p-2 text-[11.5px] leading-relaxed text-ink">
                   المصدر فسّر الآية دي مع اللي قبلها (آية {toArabicDigits(entry.sourceAyah)})، وده نصه:
                 </p>
               )}

@@ -18,6 +18,7 @@ interface Row {
 
 export function AdhkarPage() {
   const [sections, setSections] = useState<AdhkarSection[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [open, setOpen] = useState<number | null>(0);
   const [tab, setTab] = useState<'all' | 'favorites'>('all');
   const [adding, setAdding] = useState(false);
@@ -38,7 +39,10 @@ export function AdhkarPage() {
     fetch(`${import.meta.env.BASE_URL}data/adhkar.json`)
       .then((res) => res.json())
       .then((data: AdhkarSection[]) => setSections(data))
-      .catch(() => setSections([]));
+      .catch(() => {
+        setSections([]);
+        setLoadFailed(true);
+      });
   }, []);
 
   const customRows: Row[] = useMemo(
@@ -85,7 +89,7 @@ export function AdhkarPage() {
       <li key={row.id} className="rounded-[14px] bg-bg p-3">
         <p className="text-[14.5px] leading-[2]">{row.text}</p>
         {!row.custom && rulingFlag(row.sectionIndex, row.itemIndex) && (
-          <p className="mt-1 rounded-[10px] bg-gold/10 p-2 text-[11.5px] leading-relaxed text-gold">
+          <p className="mt-1 rounded-[10px] border border-gold/40 bg-gold/10 p-2 text-[11.5px] leading-relaxed text-ink">
             {RULING_LABELS[rulingFlag(row.sectionIndex, row.itemIndex)!]}
           </p>
         )}
@@ -150,6 +154,19 @@ export function AdhkarPage() {
   };
 
   if (!sections) return <p className="p-4 text-center text-muted">بتحمّل…</p>;
+  if (loadFailed)
+    return (
+      <div className="space-y-3 p-4 text-center">
+        <p className="text-[13.5px] text-danger">مش قادر أحمّل الأذكار. اتأكد من الاتصال وجرب تاني.</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="rounded-[12px] border border-accent/40 px-4 py-2 text-[13px] text-accent"
+        >
+          إعادة المحاولة
+        </button>
+      </div>
+    );
 
   return (
     <div className="fade-up space-y-3">
