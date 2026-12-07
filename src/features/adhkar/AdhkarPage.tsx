@@ -95,8 +95,8 @@ export function AdhkarPage() {
     const note = row.custom ? null : adhkarNote(row.sectionIndex, row.itemIndex);
     const source = row.custom ? null : adhkarSource(row.sectionIndex, row.itemIndex);
     return (
-      <li key={row.id} className="rounded-[14px] bg-bg p-3">
-        <p className="text-[14.5px] leading-[2]">{row.text}</p>
+      <li key={row.id} className="rounded-[var(--radius-md)] border-s-2 border-accent/30 bg-bg px-3.5 py-3">
+        <p className="text-[15px] leading-[2.1]">{row.text}</p>
         {note && showRulings && (
           <div className="mt-1.5">
             <p className="flex flex-wrap items-center gap-1.5 text-[11.5px] leading-relaxed">

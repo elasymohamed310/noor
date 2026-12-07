@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, SectionTitle } from '../../components/ui/Card';
-import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { METHODS, PRAYER_LABELS, PRAYER_ORDER } from '../../lib/prayer';
 import { DATA_DEFAULTS, todayKey, useSettings } from '../../app/store';
@@ -302,7 +301,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => setReciter(item.id)}
                   className={
-                    'flex w-full items-center justify-between rounded-[12px] border px-3 py-2 text-[13px] ' +
+                    'flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[12px] border px-3 py-2 text-[13px] ' +
                     (reciter === item.id
                       ? 'border-accent bg-accent-soft font-semibold text-accent'
                       : 'border-line text-ink')
@@ -324,7 +323,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => setRepeat(value)}
                   className={
-                    'num flex-1 rounded-[11px] border px-2 py-1.5 text-[12px] ' +
+                    'num min-h-[44px] flex-1 rounded-[11px] border px-2 py-2 text-[12px] ' +
                     (repeat === value
                       ? 'border-accent bg-accent-soft font-semibold text-accent'
                       : 'border-line text-muted')
@@ -353,11 +352,11 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={exportBackup}
-              className="flex-1 rounded-[12px] border border-accent px-3 py-3 text-[13px] text-accent"
+              className="min-h-[44px] flex-1 rounded-[12px] bg-accent px-3 py-3 text-[13px] font-semibold text-white"
             >
               صدّر نسخة
             </button>
-            <label className="flex-1 cursor-pointer rounded-[12px] border border-line px-3 py-3 text-center text-[13px]">
+            <label className="flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[12px] border border-line bg-bg px-3 py-3 text-center text-[13px]">
               استورد نسخة
               <input
                 type="file"
@@ -380,25 +379,33 @@ export function SettingsPage() {
       <div>
         <SectionTitle>عن التطبيق</SectionTitle>
   
-      <Card className="space-y-1 text-[12.5px] text-muted">
-          <p className="flex items-center gap-1.5">
-            <Icon name="clock" size={14} />
-            المواقيت بتوقيت جهازك، محسوبة لإحداثيات المدينة المختارة.
-          </p>
-          <p>
-            القرآن بالرسم العثماني، المنتخب والميسر والوسيط. الأذكار وأحكامها من كتاب «الأذكار» للنووي
-            (حلية الأبرار)، وما ليس فيه من «عمل اليوم والليلة» للنسائي. الأذان بصوت نصر الدين طوبار.
-          </p>
-          <p>
-            رسم صفحات المصحف على ترتيب مصحف المدينة (QPC2)، والبيانات من Quran.com. الخط: Amiri Quran
-            (رخصة SIL OFL 1.1).
-          </p>
-          <p>
-            قائمة المدن وإحداثياتها من GeoNames (رخصة CC BY 4.0)، والأسماء العربية مراجَعة واحدة واحدة،
-            والمواقيت بتتحسب على جهازك.
-          </p>
-          <p>الاستخدام شخصي. الحقوق لأصحابها.</p>
-        </Card>
+      <Card className="divide-y divide-line p-0 text-[12.5px] text-muted">
+        {(
+          [
+            ['المواقيت', 'بتوقيت جهازك، محسوبة لإحداثيات المدينة المختارة.'],
+            ['القرآن', 'بالرسم العثماني، المنتخب والميسر والوسيط.'],
+            [
+              'الأذكار',
+              'وأحكامها من كتاب «الأذكار» للنووي (حلية الأبرار)، وما ليس فيه من «عمل اليوم والليلة» للنسائي.',
+            ],
+            ['الأذان', 'بصوت نصر الدين طوبار.'],
+            [
+              'رسم المصحف',
+              'على ترتيب مصحف المدينة (QPC2)، والبيانات من Quran.com. الخط: Amiri Quran (رخصة SIL OFL 1.1).',
+            ],
+            [
+              'المدن',
+              'قائمة المدن وإحداثياتها من GeoNames (رخصة CC BY 4.0)، والأسماء العربية مراجَعة واحدة واحدة، والمواقيت بتتحسب على جهازك.',
+            ],
+            ['الحقوق', 'الاستخدام شخصي. الحقوق لأصحابها.'],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label} className="flex gap-3 px-4 py-3">
+            <span className="w-[74px] shrink-0 text-[12px] font-semibold text-ink">{label}</span>
+            <span className="leading-relaxed">{value}</span>
+          </div>
+        ))}
+      </Card>
       </div>
 
       {pickerOpen && <CityPicker onClose={() => setPickerOpen(false)} />}

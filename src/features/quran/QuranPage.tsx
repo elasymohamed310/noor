@@ -135,14 +135,14 @@ export function QuranPage() {
       )}
 
       {mode === 'surahs' && data && (
-        <ul className="space-y-2">
+        <ul className="overflow-hidden rounded-[18px] border border-line bg-card shadow-[var(--shadow-1)]">
           {surahs.map((s) => (
-            <li key={s.n}>
+            <li key={s.n} className="border-b border-line last:border-b-0">
               <Link
                 to={`/quran/${s.n}`}
-                className="flex items-center gap-3 rounded-[16px] border border-line bg-card px-3 py-2.5 shadow-[var(--shadow-card)] active:scale-[0.995]"
+                className="flex min-h-[60px] items-center gap-3 px-3.5 py-2.5 active:bg-accent-soft/40"
               >
-                <span className="num grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-accent-soft text-[12.5px] font-semibold text-accent">
+                <span className="num grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">
                   {toArabicDigits(s.n)}
                 </span>
                 <span className="min-w-0 flex-1">

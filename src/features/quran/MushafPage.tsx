@@ -165,11 +165,12 @@ export function MushafPage() {
 
   return (
     <div className="fade-up space-y-3">
-      <div className="flex items-center justify-between gap-2">
+            <div className="space-y-2 rounded-[18px] border border-line bg-card p-2.5 shadow-[var(--shadow-1)]">
+<div className="flex items-center justify-between gap-2">
         <Link
           to="/quran"
           aria-label="رجوع"
-          className="grid h-11 w-11 place-items-center rounded-[12px] border border-line bg-card"
+          className="grid h-11 w-11 place-items-center rounded-[12px] border border-line bg-bg"
         >
           <Icon name="back" size={18} />
         </Link>
@@ -188,7 +189,7 @@ export function MushafPage() {
             type="button"
             onClick={() => setFontPx(Math.max(16, fontPx - 1))}
             aria-label="تصغير الخط"
-            className="grid h-11 w-11 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
+            className="grid h-11 w-11 place-items-center rounded-[10px] border border-line bg-bg text-[13px]"
           >
             أ−
           </button>
@@ -196,7 +197,7 @@ export function MushafPage() {
             type="button"
             onClick={() => setFontPx(Math.min(30, fontPx + 1))}
             aria-label="تكبير الخط"
-            className="grid h-11 w-11 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
+            className="grid h-11 w-11 place-items-center rounded-[10px] border border-line bg-bg text-[13px]"
           >
             أ+
           </button>
@@ -236,7 +237,7 @@ export function MushafPage() {
           type="button"
           onClick={() => go(page + 1)}
           disabled={page >= TOTAL_PAGES}
-          className="min-h-[44px] rounded-[12px] border border-line bg-card px-4 py-2.5 text-[13px] disabled:opacity-40"
+          className="min-h-[44px] rounded-[12px] border border-line bg-bg px-4 py-2.5 text-[13px] disabled:opacity-40"
         >
           ‹ التالية
         </button>
@@ -260,7 +261,7 @@ export function MushafPage() {
           type="button"
           onClick={() => go(page - 1)}
           disabled={page <= 1}
-          className="min-h-[44px] rounded-[12px] border border-line bg-card px-4 py-2.5 text-[13px] disabled:opacity-40"
+          className="min-h-[44px] rounded-[12px] border border-line bg-bg px-4 py-2.5 text-[13px] disabled:opacity-40"
         >
           السابقة ›
         </button>
@@ -283,7 +284,7 @@ export function MushafPage() {
             setJump(latin ? toArabicDigits(latin) : '');
           }}
           placeholder={`روح لصفحة (١–${toArabicDigits(TOTAL_PAGES)})`}
-          className="num min-h-[44px] min-w-0 flex-1 rounded-[12px] border border-line bg-card px-3 py-2 text-[13px]"
+          className="num min-h-[44px] min-w-0 flex-1 rounded-[12px] border border-line bg-bg px-3 py-2 text-[13px]"
         />
         <button type="submit" className="min-h-[44px] rounded-[12px] bg-accent px-4 py-2 text-[13px] text-white">
           روح
@@ -291,7 +292,7 @@ export function MushafPage() {
       </form>
 
       <div className="flex items-center gap-2">
-        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[12px] border border-line bg-card px-3 py-2">
+        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[12px] border border-line bg-bg px-3 py-2">
           <Icon name="book" size={15} className="shrink-0 text-muted" />
           <select
             value=""
@@ -320,7 +321,9 @@ export function MushafPage() {
         )}
       </div>
 
-      <p className="px-1 text-[11px] text-muted">
+            </div>
+
+<p className="px-1 text-[11px] text-muted">
         دوس مطول على أي كلمة تفتح خيارات الآية (تفسير، نسخ، علامة، مشاركة).
         {pageAyahs.length > 1 ? ` · ${toArabicDigits(pageAyahs.length)} آية في الصفحة` : ''}
       </p>
