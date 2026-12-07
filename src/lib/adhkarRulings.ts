@@ -32,6 +32,8 @@ export interface AdhkarRuling {
 
 export interface AdhkarNote {
   status: AdhkarStatus;
+  /** the graders' words in one line, shown without expanding */
+  summary: string;
   /** where the wording itself is published */
   refs: string[];
   rulings: AdhkarRuling[];
@@ -44,6 +46,7 @@ export interface AdhkarNote {
 /** worksheet id (1-based "section-item") -> note */
 const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
   '01-06': {
+    summary: 'حسن عند الأرناؤوط وابن باز والنووي والمنذري — وضعيف عند الألباني',
     status: 'disputed',
     refs: ['سنن أبي داود ٥٠٦٩', 'حصن المسلم ١٠٦'],
     rulings: [
@@ -65,6 +68,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     ],
   },
   '01-07': {
+    summary: 'حسن عند ابن حجر وابن باز والمنذري — وضعيف عند الألباني',
     status: 'disputed',
     refs: ['حصن المسلم ١٠٨'],
     rulings: [
@@ -85,6 +89,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     ],
   },
   '01-08': {
+    summary: 'حسن عند الألباني وابن حجر وابن باز والأرناؤوط',
     status: 'hasan',
     refs: ['سنن أبي داود ٥٠٩٠', 'حصن المسلم ١٠٩'],
     rulings: [
@@ -104,6 +109,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     ],
   },
   '01-09': {
+    summary: 'موقوف على أبي الدرداء — حسّنه المنذري، وقال الأرناؤوط: في متنه زيادة منكرة',
     status: 'disputed',
     refs: ['سنن أبي داود ٥٠٨١ — موقوفًا على أبي الدرداء', 'حصن المسلم ١١٠'],
     rulings: [
@@ -129,6 +135,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     caveat: 'يعني ده كلام صحابي، مش كلام النبي ﷺ، والنص زي ما هو.',
   },
   '01-15': {
+    summary: 'ضعيف عند الألباني والأرناؤوط — وقال النووي: رواه أبو داود بإسناد ولم يضعفه',
     status: 'disputed',
     refs: ['سنن أبي داود ٥٠٨٤', 'حصن المسلم ١١٨'],
     rulings: [
@@ -143,6 +150,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     ],
   },
   '06-03': {
+    summary: 'ضعيف عند الألباني — وحسن عند ابن حجر وابن باز',
     status: 'disputed',
     refs: ['سنن أبي داود ٥٠٩٦', 'حصن المسلم ٢٨'],
     rulings: [
@@ -157,6 +165,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     ],
   },
   '06-05': {
+    summary: 'صحيح — أصله في صحيح مسلم ٧١٣، وصححه الألباني',
     status: 'hasan',
     refs: ['صحيح مسلم ٧١٣', 'سنن ابن ماجه ٦٣٣', 'حصن المسلم ٣٩'],
     rulings: [
@@ -177,6 +186,7 @@ const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
     caveat: 'ده دعاء الخروج من المسجد (يبدأ بالرجل اليسرى)، زي ما هو في حصن المسلم ٣٩.',
   },
   '08-03': {
+    summary: 'ضعيف عند ابن باز وابن عثيمين وابن رجب وابن القيم — وحسن عند المنذري والدمياطي',
     status: 'weakened',
     refs: ['سنن الترمذي ٣٤٢٨ — دعاء دخول السوق'],
     rulings: [
@@ -214,8 +224,17 @@ export function adhkarNote(sectionIndex: number, itemIndex: number): AdhkarNote 
   return NOTES[`${sectionIndex}:${itemIndex}`] ?? null;
 }
 
-export const STATUS_LABELS: Record<AdhkarStatus, string> = {
-  hasan: 'الحكم: حسن عند اللي حقّقوه — التفاصيل والمصادر تحت',
-  disputed: 'الحكم: المحدّثين مختلفين فيه — التفاصيل والمصادر تحت',
-  weakened: 'الحكم: أغلب اللي حقّقوه ضعّفوه — التفاصيل والمصادر تحت',
+/**
+ * Quoted note on acting on a weak hadith in acts of virtue. Not our ruling:
+ * the conditions and the source are quoted from a published fatwa.
+ */
+export const WEAK_IN_VIRTUES = {
+  lead: 'الراجح جواز العمل بالحديث الضعيف في فضائل الأعمال بشروط',
+  conditions: [
+    'أن يكون ذلك في فضائل الأعمال',
+    'أن يكون العمل مندرجًا تحت أصل معمول به',
+    'أن لا يكون الحديث شديد الضعف',
+    'أن لا يعتقد عند العمل به ثبوته، بل يعتقد صاحبه الاحتياط',
+  ],
+  source: 'إسلام ويب، فتوى ١٩٨٢٦، نقلًا عن ابن تيمية',
 };

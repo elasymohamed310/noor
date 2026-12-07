@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ADHKAR_NOTES, adhkarNote } from './adhkarRulings';
+import { ADHKAR_NOTES, WEAK_IN_VIRTUES, adhkarNote } from './adhkarRulings';
 
 interface Section { t: string; items: { x: string; r: number }[] }
 const data = JSON.parse(readFileSync('public/data/adhkar.json', 'utf8')) as Section[];
@@ -69,5 +69,22 @@ describe('adhkar evidence notes', () => {
     expect(note.attribution).toContain('موقوف');
     const others = Object.entries(ADHKAR_NOTES).filter(([k]) => k !== '0:8');
     expect(others.every(([, n]) => !n.attribution)).toBe(true);
+  });
+
+  it('the collapsed line carries the graders\' own words, not a generic phrase', () => {
+    const words = ['ضعيف', 'حسن', 'صحيح', 'موقوف', 'منكرة', 'معلول', 'غريب'];
+    for (const [key, note] of Object.entries(ADHKAR_NOTES)) {
+      expect(note.summary.trim().length, key).toBeGreaterThan(8);
+      expect(words.some((w) => note.summary.includes(w)), key).toBe(true);
+      expect(note.summary).not.toContain('مختلفين فيه');
+    }
+  });
+
+  it('quotes the conditions for acting on a weak hadith in acts of virtue, with its source', () => {
+    expect(WEAK_IN_VIRTUES.conditions).toHaveLength(4);
+    expect(WEAK_IN_VIRTUES.conditions.join(' ')).toContain('فضائل الأعمال');
+    expect(WEAK_IN_VIRTUES.conditions.join(' ')).toContain('شديد الضعف');
+    expect(WEAK_IN_VIRTUES.conditions.join(' ')).toContain('الاحتياط');
+    expect(WEAK_IN_VIRTUES.source).toContain('١٩٨٢٦');
   });
 });

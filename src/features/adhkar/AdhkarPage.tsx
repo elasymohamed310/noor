@@ -4,7 +4,7 @@ import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
 import type { AdhkarSection } from '../../types';
 import { useShareImage } from '../share/ShareImage';
-import { STATUS_LABELS, adhkarNote } from '../../lib/adhkarRulings';
+import { WEAK_IN_VIRTUES, adhkarNote } from '../../lib/adhkarRulings';
 
 interface Row {
   id: string;
@@ -92,8 +92,9 @@ export function AdhkarPage() {
         {note && (
           <details className="mt-1 rounded-[10px] border border-gold/40 bg-gold/10 p-2 text-[11.5px] leading-relaxed text-ink">
             <summary className="cursor-pointer">
-              {STATUS_LABELS[note.status]}
+              <span className="font-semibold">{note.summary}</span>
               {note.attribution && <span className="mt-0.5 block font-semibold">{note.attribution}</span>}
+              <span className="mt-0.5 block text-muted">التفاصيل والمصادر تحت</span>
             </summary>
             <div className="mt-1 space-y-1">
               <p className="text-muted">المصدر: {note.refs.join(' ، ')}</p>
@@ -262,6 +263,18 @@ export function AdhkarPage() {
               </div>
             )}
             {customRows.length > 0 && <ul className="mt-2 space-y-2">{customRows.map(renderRow)}</ul>}
+          </div>
+
+          <div className="rounded-[16px] border border-line bg-card p-3 text-[11.5px] leading-relaxed">
+            <details>
+              <summary className="cursor-pointer text-[12.5px] font-semibold">{WEAK_IN_VIRTUES.lead}</summary>
+              <ul className="mt-1.5 list-disc space-y-0.5 pe-4">
+                {WEAK_IN_VIRTUES.conditions.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-muted">المصدر: {WEAK_IN_VIRTUES.source}</p>
+            </details>
           </div>
 
           {rowsBySection.map((group, i) => {
