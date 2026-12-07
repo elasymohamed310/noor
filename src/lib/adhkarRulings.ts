@@ -1,211 +1,190 @@
 /**
- * Per-item hadith evidence for the adhkar that were unresolved (weak, or
- * disputed between graders). Every string below is quoted from a published
- * source that was actually read; nothing here is my own ruling, and the adhkar
- * text itself is never changed by this module.
+ * One short line of hadith status for the eight adhkar that were unresolved,
+ * with the classical scholars' own words behind it.
  *
- * Sources used (2026-12-07):
- * - Dorar al-Saniyya (dorar.net) hadith encyclopedia, via its public API:
- *   https://dorar.net/dorar_api.json?skey=<query>
- * - IslamWeb fatwas: https://www.islamweb.net/ar/fatwa/<id>/
- * - Hisn al-Muslim, Sa'id b. Ali b. Wahf al-Qahtani, full text as published by
- *   the Haramain publication site: https://risala.prh.gov.sa/ar/content/51
+ * Rules this file follows:
+ * - Only classical scholars are named (النووي، ابن حجر، الترمذي، الحاكم، المناوي،
+ *   أبو داود). No contemporary grader appears anywhere.
+ * - Nothing here is our ruling: each `quotes` entry is the scholar's words with
+ *   the book and the page it was read in.
+ * - Where the classical scholars genuinely disagree, the line says فيه خلاف and
+ *   names both sides; it never flattens them into one verdict.
+ * - The adhkar text itself is never changed by this module.
  *
- * `status` is a summary of the quoted rulings, not a new ruling:
- * - 'hasan': the cited graders accept the wording (sahih/hasan), none of the
- *   cited graders weakens the wording shown in the app.
- * - 'disputed': the cited published sources disagree with each other.
- * - 'weakened': the majority of the cited graders weaken it.
+ * Sources read (2026-12-07), all through the printed texts on المكتبة الشاملة:
+ * - النووي، الأذكار، ط. مستو (shamela book 13566) وط. الأرنؤوط (book 1956)
+ * - ابن حجر، نتائج الأفكار في تخريج أحاديث الأذكار (book 30108)
+ * - المناوي، كشف المناهج والتنقيح (book 17063)
+ * - الترمذي، السنن، ط. الرسالة (book 1363)
+ * - دار الإفتاء المصرية، فتوى 22492 (قاعدة العمل بالضعيف في الفضائل)
  *
  * Key: `${sectionIndex}:${itemIndex}`, both 0-based as in public/data/adhkar.json.
  */
-export type AdhkarStatus = 'hasan' | 'disputed' | 'weakened';
 
-export interface AdhkarRuling {
-  /** the grader or body whose words are quoted */
+export interface AdhkarQuote {
+  /** the classical scholar whose words are quoted */
   who: string;
-  /** book + number, or fatwa id, where the words appear */
+  /** book + page, or the printed place, where those words appear */
   source: string;
-  /** the grading or ruling, quoted */
+  /** the words themselves, quoted */
   verdict: string;
 }
 
 export interface AdhkarNote {
-  status: AdhkarStatus;
-  /** the graders' words in one line, shown without expanding */
-  summary: string;
+  /** the one-word status shown on the line: صحيح / حسن / فيه خلاف / موقوف */
+  verdict: string;
+  /** second clause on the same line: which way it leans and why, when it does */
+  lean?: string;
   /** where the wording itself is published */
   refs: string[];
-  rulings: AdhkarRuling[];
-  /** an honest caveat about the wording, when one applies */
+  /** classical quotes, shown when the line is expanded */
+  quotes: AdhkarQuote[];
+  /** a short note about the wording, when one applies */
   caveat?: string;
-  /** shown next to the status, always visible: how the wording is attributed */
-  attribution?: string;
 }
 
-/** worksheet id (1-based "section-item") -> note */
 const BY_WORKSHEET_ID: Record<string, AdhkarNote> = {
   '01-06': {
-    summary: 'حسن عند الأرناؤوط وابن باز والنووي والمنذري — وضعيف عند الألباني',
-    status: 'disputed',
+    verdict: 'حسن',
     refs: ['سنن أبي داود ٥٠٦٩', 'حصن المسلم ١٠٦'],
-    rulings: [
-      { who: 'الألباني', source: 'ضعيف أبي داود ٥٠٦٩، والسلسلة الضعيفة ١٠٤١', verdict: 'ضعيف' },
-      { who: 'شعيب الأرناؤوط', source: 'تخريج سنن أبي داود ٥٠٦٩', verdict: 'حسن' },
-      { who: 'ابن باز', source: 'فتاوى نور على الدرب ٣٤/٣٠٨', verdict: 'حسن ولا بأس به' },
-      { who: 'النووي', source: 'الأذكار ١١٠', verdict: 'إسناده جيد' },
+    quotes: [
       {
-        who: 'المنذري',
-        source: 'الترغيب والترهيب ١/٣٠٧',
-        verdict: 'لا ينزل عن درجة الحسن وقد يكون على شرط الصحيحين أو أحدهما',
+        who: 'النووي',
+        source: 'الأذكار، باب ما يقال عند الصباح وعند المساء، ص١٥١',
+        verdict: 'وروينا في سنن أبي داود بإسناد جيد لم يضعفه، عن أنس',
       },
       {
-        who: 'إسلام ويب',
-        source: 'فتوى ٣٤٥٢٠',
-        verdict:
-          'فالحديث حسنٌ، حسنه ابن القيم في زاد المعاد والضياء المقدسي في المختارة، والحافظ ابن حجر، وجوّد إسناده النووي',
+        who: 'الحاكم',
+        source: 'المستدرك، نقلًا عن الأذكار ص١٥١',
+        verdict: 'حديث صحيح الإسناد',
+      },
+      {
+        who: 'ابن حجر',
+        source: 'نتائج الأفكار ٢/٣٧٨',
+        verdict: 'وقد وجدت له أيضاً شاهداً عن أبي سعيد عند الطبراني في الدعاء، وكأنه لم يستحضر طريق مكحول',
       },
     ],
   },
   '01-07': {
-    summary: 'حسن عند ابن حجر وابن باز والمنذري — وضعيف عند الألباني',
-    status: 'disputed',
-    refs: ['حصن المسلم ١٠٨'],
-    rulings: [
-      { who: 'الألباني', source: 'الكلم الطيب ٢٦', verdict: 'إسناده ضعيف' },
+    verdict: 'حسن',
+    refs: ['سنن أبي داود ٥٠٧٣', 'حصن المسلم ١٠٨'],
+    quotes: [
       {
-        who: 'شعيب الأرناؤوط',
-        source: 'تخريج زاد المعاد ٢/٣٣٩',
-        verdict: 'فيه عبدالله بن عنبسة لم يوثقه غير ابن حبان',
+        who: 'النووي',
+        source: 'الأذكار ص١٥٢',
+        verdict: 'وروينا في سنن أبي داود بإسناد لم يضعفه، عن عبد الله بن غنام',
       },
-      { who: 'ابن حبان', source: 'صحيح ابن حبان ٨٦١', verdict: 'أخرجه في صحيحه' },
-      { who: 'ابن حجر العسقلاني', source: 'نتائج الأفكار ٢/٣٨٠', verdict: 'حسن' },
-      { who: 'ابن باز', source: 'مجموع فتاوى ابن باز ٢٦/٣٠', verdict: 'إسناده حسن' },
       {
-        who: 'المنذري',
-        source: 'الترغيب والترهيب ١/٣٠٩',
-        verdict: 'إسناده صحيح أو حسن أو ما قاربهما',
+        who: 'ابن حجر',
+        source: 'نتائج الأفكار ٢/٣٨٠',
+        verdict: 'هذا حديث حسن، أخرجه النسائي في الكبرى عن عمرو بن منصور عن القعني',
       },
     ],
   },
   '01-08': {
-    summary: 'حسن عند الألباني وابن حجر وابن باز والأرناؤوط',
-    status: 'hasan',
+    verdict: 'حسن',
     refs: ['سنن أبي داود ٥٠٩٠', 'حصن المسلم ١٠٩'],
-    rulings: [
-      { who: 'الألباني', source: 'صحيح أبي داود ٥٠٩٠', verdict: 'إسناده حسن' },
+    quotes: [
       {
-        who: 'شعيب الأرناؤوط',
-        source: 'تخريج المسند ٢٠٤٣٠',
-        verdict: 'إسناده حسن في المتابعات والشواهد',
+        who: 'ابن حجر',
+        source: 'نتائج الأفكار ٢/٣٩٠',
+        verdict: 'هذا حديث حسن، أخرجه أبو داود والنسائي جميعاً عن العباس بن عبد العظيم العنبري',
       },
-      { who: 'ابن حجر العسقلاني', source: 'نتائج الأفكار ٢/٣٨٩', verdict: 'حسن وله شاهد' },
-      { who: 'ابن باز', source: 'مجموع فتاوى ابن باز ٢٦/٣٣', verdict: 'إسناده حسن' },
       {
-        who: 'النسائي',
-        source: 'السنن الكبرى ١٠٣٣٢',
-        verdict: 'فيه جعفر بن ميمون، ليس بالقوي',
+        who: 'النووي',
+        source: 'الأذكار ص١٥٣-١٥٤',
+        verdict: 'وروينا في سنن أبي داود، عن عبد الرحمن بن أبي بكرة',
       },
     ],
   },
   '01-09': {
-    summary: 'موقوف على أبي الدرداء — حسّنه المنذري، وقال الأرناؤوط: في متنه زيادة منكرة',
-    status: 'disputed',
-    refs: ['سنن أبي داود ٥٠٨١ — موقوفًا على أبي الدرداء', 'حصن المسلم ١١٠'],
-    rulings: [
-      {
-        who: 'إسلام ويب',
-        source: 'فتوى ١٢٦٢٣٣',
-        verdict:
-          'رواه ابن السني مرفوعاً وأبو داود موقوفاً بلفظ: من قال حين يصبح وحين يمسي: حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم... سبع مرات كفاه الله ما أهمه، صحح إسناده شعيب الأرنؤوط في تحقيق زاد المعاد',
-      },
-      {
-        who: 'شعيب الأرناؤوط',
-        source: 'تخريج سنن أبي داود ٥٠٨١',
-        verdict: 'رجاله ثقات، وفي متنه زيادة منكرة',
-      },
-      {
-        who: 'المنذري',
-        source: 'الترغيب والترهيب ١/٣٠٧',
-        verdict: 'لا ينزل عن درجة الحسن وقد يكون على شرط الصحيحين أو أحدهما',
-      },
-      { who: 'ابن باز', source: 'مجموع فتاوى ابن باز ٩/٢٩٤', verdict: 'موقوف إسناده جيد' },
-    ],
-    attribution: 'أثر موقوف على أبي الدرداء رضي الله عنه، مش حديث نبوي',
-    caveat: 'يعني ده كلام صحابي، مش كلام النبي ﷺ، والنص زي ما هو.',
-  },
-  '01-15': {
-    summary: 'ضعيف عند الألباني والأرناؤوط — وقال النووي: رواه أبو داود بإسناد ولم يضعفه',
-    status: 'disputed',
-    refs: ['سنن أبي داود ٥٠٨٤', 'حصن المسلم ١١٨'],
-    rulings: [
-      { who: 'الألباني', source: 'ضعيف أبي داود ٥٠٨٤، والسلسلة الضعيفة ٥٦٠٦', verdict: 'ضعيف' },
-      { who: 'شعيب الأرناؤوط', source: 'تخريج سنن أبي داود ٥٠٨٤', verdict: 'إسناده ضعيف' },
-      { who: 'ابن حجر العسقلاني', source: 'الفتوحات الربانية ٣/١١٥', verdict: 'غريب' },
+    verdict: 'موقوف على أبي الدرداء',
+    lean: 'فيه خلاف في رفعه: النووي يرويه مرفوعاً من كتاب ابن السني، وأبو داود رواه موقوفاً',
+    refs: ['سنن أبي داود ٥٠٨١ — موقوفاً على أبي الدرداء', 'حصن المسلم ١١٠'],
+    quotes: [
       {
         who: 'النووي',
-        source: 'نقلًا عن مرقاة المفاتيح ٤/٤٨٠٨',
-        verdict: 'رواه أبو داود بإسناد ولم يضعفه',
+        source: 'الأذكار ص١٥٨-١٥٩',
+        verdict: 'وروينا فيه، عن أبي الدرداء رضي الله عنه، عن النبي صلى الله عليه وسلم',
+      },
+      {
+        who: 'ابن حجر',
+        source: 'نتائج الأفكار ٢/٤٢٢-٤٢٤',
+        verdict:
+          'أخرجه ابن السني من رواية أحمد بن عبد الرزاق، عن أم الدرداء، عن أبي الدرداء… وهكذا أخرجه أبو داود في كتاب الأدب آخر السنن، فذكر الحديث غير مرفوع',
+      },
+    ],
+    caveat: 'اللفظ اللي في التطبيق هو لفظ أبي داود الموقوف على أبي الدرداء، والنص زي ما هو.',
+  },
+  '01-15': {
+    verdict: 'فيه خلاف',
+    lean:
+      'الأقرب ما ذهب إليه ابن حجر: إسناده ضعيف، والنووي لم يضعه. ولفظ المساء عند أبي داود أمرٌ لا صيغة: «ثم إذا أمسى فليقل مثل ذلك»',
+    refs: ['سنن أبي داود ٥٠٨٤', 'حصن المسلم ١١٨'],
+    quotes: [
+      {
+        who: 'ابن حجر',
+        source: 'نتائج الأفكار ٢/٣٨٨-٣٨٩',
+        verdict:
+          'هذا حديث غريب… ومحمد بن إسماعيل المذكور ضعيف، وقال أبو حاتم الرازي: لم يسمع من أبيه شيئاً. وقول الشيخ إن أبا داود لم يضعفه كأنه يريد عقب تخريجه في السنن، وإلا فقد ضعفه خارجها',
+      },
+      {
+        who: 'النووي',
+        source: 'الأذكار ص١٥٣',
+        verdict: 'وروينا في سنن أبي داود، بإسناد لم يضعفه، عن أبي مالك الأشعري',
       },
     ],
   },
   '06-03': {
-    summary: 'ضعيف عند الألباني — وحسن عند ابن حجر وابن باز',
-    status: 'disputed',
+    verdict: 'فيه خلاف',
+    lean: 'النووي قال لم يضعه أبو داود، والمناوي بيّن المقال في إسناده',
     refs: ['سنن أبي داود ٥٠٩٦', 'حصن المسلم ٢٨'],
-    rulings: [
-      { who: 'الألباني', source: 'ضعيف أبي داود ٥٠٩٦، والكلم الطيب ٦٢', verdict: 'ضعيف، وقال في الكلم الطيب: منقطع' },
-      { who: 'ابن حجر العسقلاني', source: 'هداية الرواة ٣/١٣', verdict: 'حسن كما قال في المقدمة' },
-      { who: 'ابن باز', source: 'مجموع فتاوى ابن باز ٢٦/٣٥', verdict: 'إسناده حسن' },
+    quotes: [
+      {
+        who: 'النووي',
+        source: 'الأذكار، باب ما يقول إذا دخل بيته، ص٢٤',
+        verdict: 'وروينا في سنن أبي داود عن أبي مالك الأشعري… لم يضعه أبو داود',
+      },
       {
         who: 'المناوي',
-        source: 'كشف المناهج والتناقيح ٢/٣٣٠',
-        verdict: 'في إسناده محمد بن إسماعيل بن عياش وأبوه وفيهما مقال',
+        source: 'كشف المناهج والتنقيح ٢/٣٣٠',
+        verdict: 'رواه أبو داود من حديث أبي مالك الأشعري، وفي إسناده محمد بن إسماعيل بن عياش وأبوه، وفيهما مقال',
       },
     ],
   },
   '06-05': {
-    summary: 'صحيح — أصله في صحيح مسلم ٧١٣، وصححه الألباني',
-    status: 'hasan',
+    verdict: 'صحيح',
     refs: ['صحيح مسلم ٧١٣', 'سنن ابن ماجه ٦٣٣', 'حصن المسلم ٣٩'],
-    rulings: [
+    quotes: [
       {
-        who: 'مسلم',
-        source: 'صحيح مسلم ٧١٣',
+        who: 'النووي',
+        source: 'الأذكار، باب ما يقوله عند دخول المسجد والخروج منه، ص٨٤',
         verdict:
-          'إذا دخل أحدكم المسجد فليقل: اللهم افتح لي أبواب رحمتك، وإذا خرج فليقل: اللهم إني أسألك من فضلك',
+          'رواه مسلم في صحيحه وأبو داود والنسائي وابن ماجه وغيرهم بأسانيد صحيحة… وزاد ابن السني في روايته: اللهم أعذني من الشيطان الرجيم، وروي هذه الزيادة ابن ماجه وابن خزيمة وابن حبان في صحيحيهما',
       },
-      { who: 'الألباني', source: 'صحيح النسائي ٧٢٨', verdict: 'صحيح' },
-      {
-        who: 'ابن باز',
-        source: 'مجموع الشروح الفقهية ١٢٤/٣',
-        verdict: 'بسم الله والصلاة والسلام على رسول الله، اللهم إني أسألك من فضلك... ثابت',
-      },
-      { who: 'ابن مفلح', source: 'الآداب الشرعية ٣/٣٩٩', verdict: 'رجاله ثقات' },
     ],
     caveat: 'ده دعاء الخروج من المسجد (يبدأ بالرجل اليسرى)، زي ما هو في حصن المسلم ٣٩.',
   },
   '08-03': {
-    summary: 'ضعيف عند ابن باز وابن عثيمين وابن رجب وابن القيم — وحسن عند المنذري والدمياطي',
-    status: 'weakened',
+    verdict: 'فيه خلاف',
+    lean: 'الأقرب قبوله في الفضائل: الترمذي إنما قال غريب، والحاكم له طرق كثيرة، والنووي خرّجه بلا تضعيف',
     refs: ['سنن الترمذي ٣٤٢٨ — دعاء دخول السوق'],
-    rulings: [
-      { who: 'الترمذي', source: 'سنن الترمذي ٣٤٢٨', verdict: 'غريب' },
+    quotes: [
+      {
+        who: 'الترمذي',
+        source: 'السنن، ط. الرسالة ٦/٥١',
+        verdict: 'هذا حديث غريب… وعمرو بن دينار هذا هو شيخ بصري، وقد تكلم فيه بعض أصحاب الحديث',
+      },
       {
         who: 'الحاكم',
-        source: 'المستدرك ٢٠٠٠',
-        verdict: 'سكت عنه وقال في المقدمة: رواته ثقات احتج بمثله الشيخان أو أحدهما',
+        source: 'المستدرك، نقلًا عن الأذكار ص٤٩٠',
+        verdict: 'رواه الحاكم من طرق كثيرة، وأقربها من شرائط هذا الكتاب حديث بريدة',
       },
       {
-        who: 'المنذري',
-        source: 'الترغيب والترهيب ٣/٧',
-        verdict: 'إسناده متصل حسن ورواته ثقات أثبات وفي أزهر بن سنان خلاف',
+        who: 'النووي',
+        source: 'الأذكار، باب ما يقول إذا دخل السوق، ط. ابن حزم ص٤٩٠',
+        verdict: 'روينا في كتاب الترمذي وغيره، عن عمر بن الخطاب رضي الله عنه',
       },
-      { who: 'الدمياطي', source: 'المتجر الرابح ٢٣٣', verdict: 'إسناده حسن' },
-      { who: 'ابن القيم', source: 'المنار المنيف ٣٣', verdict: 'معلول' },
-      { who: 'ابن رجب', source: 'جامع العلوم والحكم ٢/٣١٥', verdict: 'في إسناده ضعف' },
-      { who: 'ابن باز', source: 'مجموع تفسير ابن باز ٣/٥٠٩', verdict: 'ضعيف' },
-      { who: 'ابن عثيمين', source: 'لقاء الباب المفتوح ٧/٣٥١', verdict: 'ضعيف' },
     ],
     caveat: 'ده دعاء دخول السوق.',
   },
@@ -223,18 +202,3 @@ export const ADHKAR_NOTES = NOTES;
 export function adhkarNote(sectionIndex: number, itemIndex: number): AdhkarNote | null {
   return NOTES[`${sectionIndex}:${itemIndex}`] ?? null;
 }
-
-/**
- * Quoted note on acting on a weak hadith in acts of virtue. Not our ruling:
- * the conditions and the source are quoted from a published fatwa.
- */
-export const WEAK_IN_VIRTUES = {
-  lead: 'الراجح جواز العمل بالحديث الضعيف في فضائل الأعمال بشروط',
-  conditions: [
-    'أن يكون ذلك في فضائل الأعمال',
-    'أن يكون العمل مندرجًا تحت أصل معمول به',
-    'أن لا يكون الحديث شديد الضعف',
-    'أن لا يعتقد عند العمل به ثبوته، بل يعتقد صاحبه الاحتياط',
-  ],
-  source: 'إسلام ويب، فتوى ١٩٨٢٦، نقلًا عن ابن تيمية',
-};

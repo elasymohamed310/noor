@@ -4,6 +4,7 @@ import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
 import type { AdhkarSection } from '../../types';
 import { useShareImage } from '../share/ShareImage';
+import { adhkarNote } from '../../lib/adhkarRulings';
 
 interface Row {
   id: string;
@@ -84,9 +85,34 @@ export function AdhkarPage() {
     const done = progress[row.id] ?? 0;
     const complete = done >= row.count;
     const isFav = favorites.includes(row.id);
+    const note = row.custom ? null : adhkarNote(row.sectionIndex, row.itemIndex);
     return (
       <li key={row.id} className="rounded-[14px] bg-bg p-3">
         <p className="text-[14.5px] leading-[2]">{row.text}</p>
+        {note && (
+          <div className="mt-1.5">
+            <p className="flex flex-wrap items-center gap-1.5 text-[11.5px] leading-relaxed">
+              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                {note.verdict}
+              </span>
+              {note.lean && <span className="text-muted">{note.lean}</span>}
+            </p>
+            <details className="mt-1 rounded-[10px] border border-line bg-bg p-2 text-[11px] leading-relaxed text-muted">
+              <summary className="cursor-pointer text-[11.5px]">المصادر والكلام</summary>
+              <div className="mt-1 space-y-1">
+                <p>المصدر: {note.refs.join(' ، ')}</p>
+                {note.caveat && <p className="text-ink">{note.caveat}</p>}
+                <ul className="space-y-1">
+                  {note.quotes.map((q) => (
+                    <li key={`${q.who}-${q.source}`}>
+                      <span className="font-medium text-ink">{q.who}</span> — {q.source}: «{q.verdict}»
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </details>
+          </div>
+        )}
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-[11px] text-muted">
             {row.count > 1 ? `تتقال ${toArabicDigits(row.count)} مرات` : 'تتقال مرة'}
