@@ -151,7 +151,7 @@ export function KhatmaPage() {
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-semibold text-accent">ورد النهارده</span>
             <span className="num text-[12px] text-accent">
-              {toArabicDigits(portion.doneToday)} / {toArabicDigits(portion.target)}
+              {toArabicDigits(Math.min(portion.doneToday, portion.target))} / {toArabicDigits(portion.target)}
             </span>
           </div>
           <p className="mt-1 text-[13px]">
