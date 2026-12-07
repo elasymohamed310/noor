@@ -1,5 +1,7 @@
 # NOOR - Development Roadmap (proposal, nothing started)
 
+> **تاريخي (2026-11-28):** كُتب هذا التقرير في تدقيق المرحلة 0 على `main` قبل شغل المصحف والختمة. لا يوصف الفرع الحالي `feat/mushaf-layout-khatma` @ `078115f`؛ الحالة الحيّة في `docs/FEATURE_STATUS.md` والخطة في `docs/PRODUCT_ROADMAP.md`. لم يُحذف أي محتوى من التقرير الأصلي.
+
 No work below starts until the owner approves it. Each phase is a separate branch with tests and a PR. Main is not changed directly.
 
 ## Phase 1 - Protect and verify (before any new feature)

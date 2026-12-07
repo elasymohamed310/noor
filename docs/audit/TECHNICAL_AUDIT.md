@@ -1,5 +1,7 @@
 # NOOR - Technical Audit
 
+> **تاريخي (2026-11-28):** كُتب هذا التقرير في تدقيق المرحلة 0 على `main` قبل شغل المصحف والختمة. لا يوصف الفرع الحالي `feat/mushaf-layout-khatma` @ `078115f`؛ الحالة الحيّة في `docs/FEATURE_STATUS.md` والخطة في `docs/PRODUCT_ROADMAP.md`. لم يُحذف أي محتوى من التقرير الأصلي.
+
 Severity: Critical / High / Medium / Low. "Device-only" = reasoned from code and Android behaviour, not reproducible without a physical Android phone. Nothing here was run on a device.
 
 Result of automated checks: `tsc -b` clean, `vite build` clean (no warnings), 17/17 unit tests pass, no runtime errors observed in headless Chrome smoke screenshots. No Critical issue was confirmed.

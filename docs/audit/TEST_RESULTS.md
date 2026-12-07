@@ -1,5 +1,7 @@
 # NOOR - Test Results
 
+> **تاريخي (2026-11-28):** كُتب هذا التقرير في تدقيق المرحلة 0 على `main` قبل شغل المصحف والختمة. لا يوصف الفرع الحالي `feat/mushaf-layout-khatma` @ `078115f`؛ الحالة الحيّة في `docs/FEATURE_STATUS.md` والخطة في `docs/PRODUCT_ROADMAP.md`. لم يُحذف أي محتوى من التقرير الأصلي.
+
 Run on 2026-11-28 in a Linux sandbox (Node 22.23, Chrome headless). No Android device or emulator was available.
 
 ## Executed and passed

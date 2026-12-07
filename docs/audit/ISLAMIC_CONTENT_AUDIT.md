@@ -1,5 +1,7 @@
 # NOOR - Islamic Content Integrity Audit
 
+> **تاريخي (2026-11-28):** كُتب هذا التقرير في تدقيق المرحلة 0 على `main` قبل شغل المصحف والختمة. لا يوصف الفرع الحالي `feat/mushaf-layout-khatma` @ `078115f`؛ الحالة الحيّة في `docs/FEATURE_STATUS.md` والخطة في `docs/PRODUCT_ROADMAP.md`. لم يُحذف أي محتوى من التقرير الأصلي.
+
 Rule followed: nothing was corrected, replaced or added. Differences are only documented. Comparison source for Quran text and page numbers: alquran.cloud `quran-uthmani` edition (https://api.alquran.cloud/v1/quran/quran-uthmani), fetched 2026-11-28. This is a machine-readable edition, not a printed mushaf. It is a consistency check, not scholarly verification.
 
 ## What was checked and the result

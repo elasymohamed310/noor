@@ -1,5 +1,7 @@
 # NOOR - Project Overview (Phase 0 audit)
 
+> **تاريخي (2026-11-28):** كُتب هذا التقرير في تدقيق المرحلة 0 على `main` قبل شغل المصحف والختمة. لا يوصف الفرع الحالي `feat/mushaf-layout-khatma` @ `078115f`؛ الحالة الحيّة في `docs/FEATURE_STATUS.md` والخطة في `docs/PRODUCT_ROADMAP.md`. لم يُحذف أي محتوى من التقرير الأصلي.
+
 Audit date: 2026-11-28. Audited commit: `5bba081` (main). Branch: `audit/phase-0-technical-audit`. Backup tag: `backup/pre-audit-5bba081`.
 No production code was changed. This branch only adds files under `docs/audit/`.
 
