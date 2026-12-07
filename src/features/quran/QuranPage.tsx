@@ -14,7 +14,7 @@ export function QuranPage() {
   const { data, loading, error } = useQuran();
   const [mode, setMode] = useState<Mode>('surahs');
   const [query, setQuery] = useState('');
-  const { hits, total, ready, searching, search, clear } = useAyahSearch(data);
+  const { hits, total, ready, searching, search, loadMore, clear } = useAyahSearch(data);
 
   useEffect(() => {
     if (mode !== 'ayahs') return;
@@ -117,6 +117,15 @@ export function QuranPage() {
               </li>
             ))}
           </ul>
+          {!searching && hits.length > 0 && hits.length < total && (
+            <button
+              type="button"
+              onClick={loadMore}
+              className="w-full rounded-[14px] border border-line bg-card px-3 py-3 text-[12.5px] text-accent"
+            >
+              اعرض المزيد ({toArabicDigits(total - hits.length)} كمان)
+            </button>
+          )}
           {!searching && query.trim().length >= 2 && hits.length === 0 && (
             <p className="rounded-[16px] bg-card p-4 text-center text-[13px] text-muted">
               مفيش آية فيها الكلمة دي. جرّب كلمة أقصر.

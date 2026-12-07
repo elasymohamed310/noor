@@ -15,7 +15,7 @@ let names: string[] = [];
 self.addEventListener('message', (event: MessageEvent) => {
   const message = event.data as
     | { type: 'init'; data: QuranData }
-    | { type: 'search'; id: number; query: string };
+    | { type: 'search'; id: number; query: string; limit?: number };
 
   if (message.type === 'init') {
     names = message.data.surahs.map((s) => s.name);
@@ -64,7 +64,12 @@ self.addEventListener('message', (event: MessageEvent) => {
       });
     }
     hits.sort((a, b) => b.score - a.score || a.surah - b.surah || a.ayah - b.ayah);
-    self.postMessage({ type: 'results', id: message.id, hits: hits.slice(0, 60), total: hits.length });
+    self.postMessage({
+      type: 'results',
+      id: message.id,
+      hits: hits.slice(0, message.limit ?? 60),
+      total: hits.length,
+    });
   }
 });
 
