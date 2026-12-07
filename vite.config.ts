@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { SW_AUDIO_CACHE } from './src/lib/cacheNames';
 
 export default defineConfig({
   plugins: [
@@ -56,7 +57,7 @@ export default defineConfig({
             urlPattern: /everyayah\.com/,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'noor-audio-v1',
+              cacheName: SW_AUDIO_CACHE,
               expiration: { maxEntries: 7000, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },

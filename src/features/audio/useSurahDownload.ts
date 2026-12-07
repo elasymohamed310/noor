@@ -64,8 +64,15 @@ export function useSurahDownload(surah: number, ayahCount: number): SurahDownloa
   const checkCached = useCallback(async () => {
     const urls = surahAudioUrls(reciter, surah, ayahCount);
     const count = await cachedCount(urls);
-    if (count === urls.length) markDownloaded(key, count);
-  }, [ayahCount, key, markDownloaded, reciter, surah]);
+    const store = useSettings.getState();
+    if (count === urls.length) {
+      // cached from an earlier session: mark it, without re-rendering on every check
+      if (store.downloaded[key] !== count) store.markDownloaded(key, count);
+    } else if (store.downloaded[key]) {
+      // the cache lost these files: never keep claiming the surah is downloaded
+      store.clearDownloaded(key);
+    }
+  }, [ayahCount, key, reciter, surah]);
 
   // أول ما الصفحة تفتح: لو الملفات موجودة في الكاش من جلسة قديمة نعلّمها
   useEffect(() => {

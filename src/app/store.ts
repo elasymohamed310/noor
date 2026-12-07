@@ -92,6 +92,7 @@ interface SettingsState {
   setRepeat: (repeat: number) => void;
   markDownloaded: (key: string, ayahs: number) => void;
   clearDownloaded: (key: string) => void;
+  setDownloaded: (downloaded: Record<string, number>) => void;
 }
 
 export const DEFAULT_CITY: City = { name: 'القاهرة', lat: 30.0444, lng: 31.2357 };
@@ -249,6 +250,7 @@ export const useSettings = create<SettingsState>()(
           delete next[key];
           return { downloaded: next };
         }),
+      setDownloaded: (downloaded) => set({ downloaded }),
     }),
     { name: 'noor-settings', version: 4 },
   ),
