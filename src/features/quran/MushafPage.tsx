@@ -16,6 +16,7 @@ import {
   type MushafPart,
 } from '../../lib/mushaf';
 import { useQuran } from './useQuran';
+import { ayahHref } from '../../lib/links';
 import { AyahMenu } from './AyahMenu';
 import { TafsirSheet } from '../tafsir/TafsirSheet';
 import { useShareImage } from '../share/ShareImage';
@@ -340,6 +341,7 @@ export function MushafPage() {
           bookmarked={bookmarks.some((b) => b.surah === menu.surah && b.ayah === menu.ayah)}
           onClose={() => setMenu(null)}
           onTafsir={() => setTafsir(menu)}
+          onGoToAyah={() => navigate(ayahHref(menu.surah, menu.ayah))}
           onCopy={async () => {
             const text = `${ayahText(menu.surah, menu.ayah)} ﴿${surahName(menu.surah)} · ${toArabicDigits(menu.ayah)}﴾`;
             try {

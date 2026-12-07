@@ -40,6 +40,9 @@ export interface Khatma {
 
 interface SettingsState {
   mushafPage: number;
+  /** true once the first-run screen is finished or skipped */
+  onboarded: boolean;
+  setOnboarded: (done: boolean) => void;
   notif: NotifSettings;
   setNotif: (patch: Partial<NotifSettings>) => void;
   khatma: Khatma | null;
@@ -110,6 +113,8 @@ export const todayKey = (date?: Date) => dateKey(date);
  */
 export const DATA_DEFAULTS = {
   theme: 'auto' as ThemeMode,
+  /** a fresh install starts on the three optional welcome steps */
+  onboarded: false,
   city: DEFAULT_CITY,
   fontPx: 26,
   mushafFontPx: 21,
@@ -141,6 +146,7 @@ export const useSettings = create<SettingsState>()(
       setNotif: (patch) => set((state) => ({ notif: { ...state.notif, ...patch } })),
       setAdhkarRulings: (adhkarRulings) => set({ adhkarRulings }),
       setMushafPage: (mushafPage) => set({ mushafPage }),
+      setOnboarded: (onboarded) => set({ onboarded }),
       startKhatma: (targetDays) =>
         set({ khatma: { startedAt: todayKey(), targetDays, read: [], log: {}, completed: 0 } }),
       setKhatmaDays: (targetDays) =>
@@ -274,8 +280,17 @@ export const useSettings = create<SettingsState>()(
       version: STORE_VERSION,
       // 4 -> 5: lastRead may carry the surah name. Older payloads are completed
       // from the defaults rather than reset.
-      migrate: (persisted, version) =>
-        migrateState(persisted as Record<string, unknown>, version, DATA_DEFAULTS as unknown as Record<string, unknown>),
+      migrate: (persisted, version) => {
+        const out = migrateState(
+          persisted as Record<string, unknown>,
+          version,
+          DATA_DEFAULTS as unknown as Record<string, unknown>,
+        );
+        // an install that already chose a city is not a first run: don't show the welcome steps again
+        const before = persisted as Record<string, unknown> | undefined;
+        if (before && !('onboarded' in before) && before.city) out.onboarded = true;
+        return out;
+      },
     },
   ),
 );

@@ -1,13 +1,8 @@
 import { NavLink } from 'react-router-dom';
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import { BOTTOM_NAV } from '../../lib/navigation';
 
-const ITEMS: { to: string; label: string; icon: IconName }[] = [
-  { to: '/', label: 'الرئيسية', icon: 'home' },
-  { to: '/quran', label: 'المصحف', icon: 'book' },
-  { to: '/adhkar', label: 'الأذكار', icon: 'beads' },
-  { to: '/qibla', label: 'القبلة', icon: 'compass' },
-  { to: '/settings', label: 'الإعدادات', icon: 'settings' },
-];
+const ITEMS = BOTTOM_NAV;
 
 export function BottomNav() {
   return (

@@ -14,6 +14,8 @@ interface Props {
   onBookmark: () => void;
   onShare: () => void;
   onListen?: () => void;
+  /** opens the same ayah in the reading screen */
+  onGoToAyah?: () => void;
 }
 
 export function AyahMenu({
@@ -27,6 +29,7 @@ export function AyahMenu({
   onBookmark,
   onShare,
   onListen,
+  onGoToAyah,
 }: Props) {
   const actions: { key: string; label: string; icon: IconName; onClick: () => void; disabled?: boolean; hint?: string }[] = [
     ...(onListen ? [{ key: 'listen', label: 'اسمع الآية', icon: 'play' as IconName, onClick: onListen }] : []),
@@ -39,6 +42,9 @@ export function AyahMenu({
       onClick: onBookmark,
     },
     { key: 'share', label: 'شارك', icon: 'share', onClick: onShare },
+    ...(onGoToAyah
+      ? [{ key: 'goto', label: 'روح للآية في السورة', icon: 'back' as IconName, onClick: onGoToAyah }]
+      : []),
   ];
 
   return createPortal(

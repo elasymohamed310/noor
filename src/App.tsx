@@ -6,6 +6,7 @@ import { HomePage } from './features/home/HomePage';
 import { QuranPage } from './features/quran/QuranPage';
 import { useSettings } from './app/store';
 import { resync } from './features/settings/NotificationsSection';
+import { FirstRun } from './features/onboarding/FirstRun';
 
 const MushafPage = lazy(() => import('./features/quran/MushafPage').then((m) => ({ default: m.MushafPage })));
 const DownloadsPage = lazy(() => import('./features/downloads/DownloadsPage').then((m) => ({ default: m.DownloadsPage })));
@@ -58,8 +59,12 @@ function useNotificationSync() {
 export default function App() {
   useTheme();
   useNotificationSync();
+  const onboarded = useSettings((s) => s.onboarded);
   return (
     <ErrorBoundary>
+      {!onboarded ? (
+        <FirstRun />
+      ) : (
       <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
@@ -77,6 +82,7 @@ export default function App() {
         <Route path="calendar" element={<CalendarPage />} />
       </Route>
       </Routes>
+      )}
     </ErrorBoundary>
   );
 }

@@ -6,6 +6,7 @@ import { toArabicDigits } from '../../lib/format';
 import { queryWords } from '../../lib/arabic';
 import { useQuran } from './useQuran';
 import { useAyahSearch } from './useAyahSearch';
+import { loadPageMeta, pageOfAyah } from '../../lib/pages';
 import { HighlightedAyah } from './HighlightedAyah';
 
 type Mode = 'surahs' | 'ayahs';
@@ -15,6 +16,20 @@ export function QuranPage() {
   const [mode, setMode] = useState<Mode>('surahs');
   const [query, setQuery] = useState('');
   const { hits, total, ready, searching, search, loadMore, clear } = useAyahSearch(data);
+
+  // page numbers come from the same generated index the mushaf and the khatma use
+  const [pageOf, setPageOf] = useState<((surah: number, ayah: number) => number) | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadPageMeta()
+      .then((meta) => {
+        if (alive) setPageOf(() => (surah: number, ayah: number) => pageOfAyah(meta, surah, ayah));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (mode !== 'ayahs') return;
@@ -98,24 +113,34 @@ export function QuranPage() {
             </p>
           )}
           <ul className="space-y-2">
-            {hits.map((hit) => (
-              <li key={`${hit.surah}-${hit.ayah}`}>
-                <Link
-                  to={ayahHref(hit.surah, hit.ayah)}
-                  className="block rounded-[16px] border border-line bg-card px-3.5 py-3 shadow-[var(--shadow-card)]"
-                >
-                  <span className="mb-1 flex items-center justify-between text-[11px] text-accent">
-                    <span>
-                      سورة {hit.surahName} · آية {toArabicDigits(hit.ayah)}
+            {hits.map((hit) => {
+              const page = pageOf ? pageOf(hit.surah, hit.ayah) : null;
+              return (
+                <li key={`${hit.surah}-${hit.ayah}`} className="rounded-[16px] border border-line bg-card shadow-[var(--shadow-card)]">
+                  <Link to={`/mushaf/${page ?? 1}`} className="block px-3.5 pb-1.5 pt-3">
+                    <span className="mb-1 flex items-center justify-between text-[11px] text-accent">
+                      <span>
+                        سورة {hit.surahName} · آية {toArabicDigits(hit.ayah)}
+                      </span>
+                      <span className="num text-muted">
+                        {page ? `صفحة ${toArabicDigits(page)}` : 'المصحف'}
+                      </span>
                     </span>
-                    <Icon name="back" size={13} className="rotate-180 opacity-60" />
-                  </span>
-                  <span className="block text-[14.5px] leading-[2]">
-                    <HighlightedAyah text={hit.text} words={words} />
-                  </span>
-                </Link>
-              </li>
-            ))}
+                    <span className="line-clamp-2 block text-[14.5px] leading-[2]">
+                      <HighlightedAyah text={hit.text} words={words} />
+                    </span>
+                  </Link>
+                  <div className="flex items-center justify-between px-3.5 pb-2">
+                    <Link to={ayahHref(hit.surah, hit.ayah)} className="inline-flex min-h-[44px] items-center text-[11.5px] text-accent">
+                      افتح في السورة
+                    </Link>
+                    <Link to={`/mushaf/${page ?? 1}`} className="inline-flex min-h-[44px] items-center text-[11.5px] text-muted">
+                      صفحة المصحف
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
           {!searching && hits.length > 0 && hits.length < total && (
             <button

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
-import { Icon, type IconName } from '../../components/ui/Icon';
+import { Icon } from '../../components/ui/Icon';
+import { HOME_MORE, HOME_PRIMARY } from '../../lib/navigation';
 import { useNow } from '../../hooks/useNow';
 import { countdown, formatClock, toArabicDigits } from '../../lib/format';
 import { ayahHref } from '../../lib/links';
@@ -11,16 +12,6 @@ import { daySlots, nextPrayer } from '../../lib/prayer';
 import { todayKey, useSettings } from '../../app/store';
 import { CityPicker } from '../location/CityPicker';
 
-const QUICK: { to: string; label: string; icon: IconName; hint: string }[] = [
-  { to: '/quran', label: 'السور والتفسير', icon: 'book', hint: '١١٤ سورة' },
-  { to: '/adhkar', label: 'الأذكار', icon: 'beads', hint: 'صباح ومساء ونوم' },
-  { to: '/qibla', label: 'القبلة', icon: 'compass', hint: 'اتجاه الكعبة' },
-  { to: '/tasbih', label: 'السبحة', icon: 'clock', hint: 'عداد وورد' },
-  { to: '/calendar', label: 'التقويم', icon: 'sun', hint: 'مناسبات وصيام' },
-  { to: '/mushaf/1', label: 'المصحف', icon: 'book', hint: '٦٠٤ صفحة' },
-  { to: '/khatma', label: 'الختمة', icon: 'bookmark', hint: 'ورد يومي' },
-  { to: '/times', label: 'مواقيت الشهر', icon: 'moon', hint: 'جدول كامل' },
-];
 
 export function HomePage() {
   const now = useNow(1000);
@@ -43,6 +34,18 @@ export function HomePage() {
 
   const currentIndex = slots.reduce((acc, slot, i) => (slot.at.getTime() <= now.getTime() ? i : acc), -1);
   const todayPortion = khatma ? portionFor(khatma, todayKey(now)) : null;
+
+  // the prayer after the next one, so the card answers "and then what?"
+  const prayersToday = slots.filter((slot) => slot.isPrayer);
+  const tomorrowSlots = daySlots(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12),
+    city,
+    options,
+  ).filter((slot) => slot.isPrayer);
+  const afterNext = next.tomorrow
+    ? tomorrowSlots[1] ?? null
+    : prayersToday[prayersToday.findIndex((slot) => slot.key === next.slot.key) + 1] ?? tomorrowSlots[0] ?? null;
+  const afterNextIsTomorrow = next.tomorrow || prayersToday[prayersToday.length - 1]?.key === next.slot.key;
 
   return (
     <div className="fade-up space-y-3.5">
@@ -68,6 +71,12 @@ export function HomePage() {
             <small className="text-[12px] font-normal text-white/90">فاضل</small>
             <span className="text-[30px] font-bold tracking-tight">{cd.label}</span>
           </div>
+          {afterNext && (
+            <p className="mt-1 text-[12.5px] text-white/85">
+              بعدها {afterNext.name} {formatClock(afterNext.at)}
+              {afterNextIsTomorrow ? ' بكرة' : ''}
+            </p>
+          )}
           <div className="mt-3 flex items-center justify-between border-t border-white/20 pt-2.5 text-[12.5px] text-white/90">
             <span>{weekdayName(now)}</span>
             <span title="تقويم أم القرى، ودار الإفتاء ممكن تختلف يوم">
@@ -179,20 +188,43 @@ export function HomePage() {
         </ul>
       </Card>
 
-      <div className="grid grid-cols-3 gap-2.5">        {QUICK.map((item) => (
+      <div className="grid grid-cols-2 gap-2.5">
+        {HOME_PRIMARY.map((item) => (
           <Link
             key={item.to}
             to={item.to}
-            className="rounded-[18px] border border-line bg-card p-3 text-center shadow-[var(--shadow-card)] active:scale-[0.98]"
+            className="flex min-h-[74px] items-center gap-2.5 rounded-[18px] border border-line bg-card p-3 shadow-[var(--shadow-card)] active:scale-[0.99]"
           >
-            <span className="mx-auto mb-1.5 grid h-10 w-10 place-items-center rounded-[14px] bg-accent-soft text-accent">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-accent-soft text-accent">
               <Icon name={item.icon} size={20} />
             </span>
-            <span className="block text-[13px] font-semibold">{item.label}</span>
-            <span className="block text-[10.5px] text-muted">{item.hint}</span>
+            <span className="min-w-0">
+              <span className="block text-[13.5px] font-semibold">{item.label}</span>
+              <span className="block text-[10.5px] text-muted">{item.hint}</span>
+            </span>
           </Link>
         ))}
       </div>
+
+      <Card className="p-0">
+        <div className="px-4 pb-1 pt-3.5">
+          <h2 className="text-[13.5px] font-semibold">كل حاجة تانية</h2>
+        </div>
+        <ul className="divide-y divide-line">
+          {HOME_MORE.map((item) => (
+            <li key={item.to}>
+              <Link to={item.to} className="flex min-h-[52px] items-center gap-3 px-4 py-2 active:bg-accent-soft/40">
+                <Icon name={item.icon} size={17} className="shrink-0 text-accent" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-medium">{item.label}</span>
+                  <span className="block text-[10.5px] text-muted">{item.hint}</span>
+                </span>
+                <Icon name="back" size={13} className="rotate-180 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       <p className="px-1 pb-2 text-center text-[11px] text-muted">
         طريقة الحساب: {method === 'egyptian' ? 'الهيئة المصرية العامة للمساحة' : 'حسب الإعدادات'}
