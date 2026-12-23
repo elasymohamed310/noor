@@ -21,7 +21,7 @@ import {
 
 const KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
 
-export function NotificationsSection() {
+export function NotificationsSection({ bare = false }: { bare?: boolean } = {}) {
   const notif = useSettings((s) => s.notif);
   const setNotif = useSettings((s) => s.setNotif);
   // a stored payload from before this setting existed has no khatma block
@@ -93,7 +93,7 @@ export function NotificationsSection() {
 
   return (
     <div>
-      <SectionTitle>الإشعارات والأذان</SectionTitle>
+      {!bare && <SectionTitle>الإشعارات والأذان</SectionTitle>}
       <Card className="space-y-3">
         {!native && (
           <p className="rounded-[12px] bg-gold/10 p-2.5 text-[12px] text-muted">

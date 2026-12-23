@@ -99,6 +99,35 @@ export function HomePage() {
         </div>
       </section>
 
+      <Card className="flex items-start gap-2.5 border-gold/30 p-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-gold/15 text-gold">
+          <Icon name="book" size={16} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11.5px] font-semibold text-gold">حديث اليوم</p>
+            <button
+              type="button"
+              onClick={() =>
+                shareImage({
+                  text: hadith.text,
+                  reference: `${hadith.source} — ${hadith.grading}`,
+                  kind: 'hadith',
+                })
+              }
+              aria-label="مشاركة حديث اليوم كصورة"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted"
+            >
+              <Icon name="share" size={14} />
+            </button>
+          </div>
+          <p className="line-clamp-2 text-[13px] leading-[1.95]">{hadith.text}</p>
+          <p className="mt-0.5 truncate text-[10.5px] text-muted">
+            {hadith.narrator} — {hadith.source} · {hadith.grading}
+          </p>
+        </div>
+      </Card>
+
       <Card className="p-0">
         <div className="flex items-center justify-between px-4 pb-0.5 pt-3.5">
           <h2 className="text-[13.5px] font-semibold">كمّل من حيث ما وقفت</h2>
@@ -252,30 +281,6 @@ export function HomePage() {
             {toArabicDigits(week.days * 5)}
           </p>
         </div>
-      </Card>
-
-      <Card className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[13.5px] font-semibold">حديث اليوم</h2>
-          <button
-            type="button"
-            onClick={() =>
-              shareImage({
-                text: hadith.text,
-                reference: `${hadith.source} — ${hadith.grading}`,
-                kind: 'hadith',
-              })
-            }
-            aria-label="مشاركة حديث اليوم كصورة"
-            className="grid h-11 w-11 place-items-center rounded-full text-muted"
-          >
-            <Icon name="share" size={15} />
-          </button>
-        </div>
-        <p className="text-[15px] leading-[2.05]">{hadith.text}</p>
-        <p className="text-[11px] text-muted">
-          {hadith.narrator} — {hadith.source} · {hadith.grading}
-        </p>
       </Card>
 
       <div className="grid grid-cols-2 gap-2.5">

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, SectionTitle } from '../../components/ui/Card';
+import { Card } from '../../components/ui/Card';
 import { ChoiceGroup, FieldLabel, Stepper, Switch } from '../../components/ui/Choice';
 import { toArabicDigits } from '../../lib/format';
 import { METHODS, PRAYER_LABELS, PRAYER_ORDER } from '../../lib/prayer';
+import { APP_VERSION } from '../../lib/appInfo';
 import { DATA_DEFAULTS, todayKey, useSettings } from '../../app/store';
 import { RECITERS } from '../../lib/reciters';
 import { NotificationsSection } from './NotificationsSection';
+import { SettingsSection } from './SettingsSection';
 import { CityPicker } from '../location/CityPicker';
 import { applyBackup, buildBackup, readBackup } from '../../lib/backup';
 import { PrivacySection } from './PrivacySection';
@@ -36,6 +38,14 @@ const THEMES: { id: ThemeMode; label: string }[] = [
   { id: 'auto', label: 'تلقائي' },
 ];
 
+/**
+ * The app's own settings, grouped the way a person looks for them: the adhan
+ * and its reminders, the prayer times and how they are calculated, how the app
+ * looks and reads, the data that lives on the device, and what the app is.
+ *
+ * Every control that was on this screen before is still here; none of them
+ * changed behaviour or default.
+ */
 export function SettingsPage() {
   const {
     theme,
@@ -58,6 +68,7 @@ export function SettingsPage() {
     setRepeat,
     adhkarRulings,
     setAdhkarRulings,
+    notif,
   } = useSettings();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [backupNote, setBackupNote] = useState('');
@@ -91,41 +102,40 @@ export function SettingsPage() {
     setBackupNote('تم استرجاع النسخة');
   };
 
+  const themeLabel = THEMES.find((t) => t.id === theme)?.label ?? 'تلقائي';
+  const methodLabel = METHODS.find((m) => m.id === method)?.name ?? METHODS[0].name;
 
   return (
-    <div className="fade-up space-y-3">
-      <div>
-        <SectionTitle>المدينة</SectionTitle>
-        <Card className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[14px] font-semibold">{city.name}</p>
-            <p className="num text-[11px] text-muted">
-              {toArabicDigits(city.lat.toFixed(3))} · {toArabicDigits(city.lng.toFixed(3))}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPickerOpen(true)}
-            className="rounded-[12px] border border-line px-3 py-2 text-[12.5px] text-accent"
-          >
-            تغيير
-          </button>
-        </Card>
-      </div>
-
-      <NotificationsSection />
-
-      <Link
-        to="/downloads"
-        className="flex items-center justify-between rounded-[18px] border border-line bg-card p-4 text-[13.5px] shadow-[var(--shadow-card)]"
+    <div className="fade-up space-y-2.5">
+      <SettingsSection
+        title="الأذان والإشعارات"
+        summary={`${notif.enabled ? 'الإشعارات شغالة' : 'الإشعارات مقفولة'} · ${
+          notif.adhanSound ? 'أذان طوبار' : 'تنبيه قصير'
+        }`}
+        defaultOpen
       >
-        <span>التحميل للاستماع أوفلاين (الصوت والتفسير)</span>
-        <span className="text-accent">‹</span>
-      </Link>
+        <NotificationsSection bare />
+      </SettingsSection>
 
-      <div>
-        <SectionTitle>المواقيت</SectionTitle>
+      <SettingsSection title="المواقيت والحساب" summary={`${city.name} · ${methodLabel}`}>
         <Card className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[13px] font-semibold">المدينة</p>
+              <p className="text-[14px] font-semibold">{city.name}</p>
+              <p className="num text-[11px] text-muted">
+                {toArabicDigits(city.lat.toFixed(3))} · {toArabicDigits(city.lng.toFixed(3))}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className="min-h-[44px] rounded-[12px] border border-line px-3 py-2 text-[12.5px] text-accent"
+            >
+              تغيير المدينة
+            </button>
+          </div>
+
           <label className="block">
             <FieldLabel>طريقة الحساب</FieldLabel>
             <select
@@ -177,44 +187,18 @@ export function SettingsPage() {
               ))}
             </ul>
           </div>
-        </Card>
-      </div>
 
-      <div>
-        <SectionTitle>التاريخ الهجري</SectionTitle>
-        <Card className="space-y-3">
           <div>
             <p className="text-[13px]">تعديل يوم الهجري</p>
-            <p className="text-[11px] text-muted">التاريخ على تقويم أم القرى، ودار الإفتاء ممكن تختلف يوم. عدّل هنا لمطابقة إعلانها</p>
-          </div>
-          <ChoiceGroup
-            columns={3}
-            value={hijriOffset}
-            options={HIJRI_OPTIONS}
-            onChange={setHijriOffset}
-          />
-        </Card>
-      </div>
-
-      <div>
-        <SectionTitle>الأذكار</SectionTitle>
-        <Card className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[13px]">إظهار حكم الحديث جنب الذكر</p>
-            <p className="text-[11px] text-muted">
-              سطر قصير تحت كل ذكر من الأذكار اللي اتوثقت، ويتفتح على كلام العلماء بمراجعه
+            <p className="mb-2 text-[11px] text-muted">
+              التاريخ على تقويم أم القرى، ودار الإفتاء ممكن تختلف يوم. عدّل هنا لمطابقة إعلانها
             </p>
+            <ChoiceGroup columns={3} value={hijriOffset} options={HIJRI_OPTIONS} onChange={setHijriOffset} />
           </div>
-          <Switch
-            checked={adhkarRulings}
-            onChange={setAdhkarRulings}
-            label="إظهار حكم الحديث جنب الذكر"
-          />
         </Card>
-      </div>
+      </SettingsSection>
 
-      <div>
-        <SectionTitle>المظهر</SectionTitle>
+      <SettingsSection title="المظهر والقراءة" summary={`${themeLabel} · خط المصحف ${toArabicDigits(fontPx)}`}>
         <Card className="space-y-3">
           <ChoiceGroup columns={3} value={theme} options={THEMES} onChange={setTheme} />
           <div>
@@ -232,11 +216,21 @@ export function SettingsPage() {
               className="w-full accent-[var(--accent)]"
             />
           </div>
-        </Card>
-      </div>
-
+          <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
             <div>
-        <SectionTitle>الاستماع</SectionTitle>
+              <p className="text-[13px]">إظهار حكم الحديث جنب الذكر</p>
+              <p className="text-[11px] text-muted">
+                سطر قصير تحت كل ذكر من الأذكار اللي اتوثقت، ويتفتح على كلام العلماء بمراجعه
+              </p>
+            </div>
+            <Switch
+              checked={adhkarRulings}
+              onChange={setAdhkarRulings}
+              label="إظهار حكم الحديث جنب الذكر"
+            />
+          </div>
+        </Card>
+
         <Card className="space-y-3">
           <div>
             <span className="mb-1 block text-[12.5px] text-muted">القارئ</span>
@@ -285,14 +279,13 @@ export function SettingsPage() {
             الصوت بيتحمّل من الإنترنت وقت التشغيل، ولو حمّلت سورة بتبقى متاحة أوفلاين.
           </p>
         </Card>
-      </div>
+      </SettingsSection>
 
-<div>
-        <SectionTitle>النسخ الاحتياطي</SectionTitle>
+      <SettingsSection title="البيانات" summary="نسخة احتياطية · تحميل أوفلاين">
         <Card className="space-y-2 text-[12.5px] text-muted">
           <p>
-            بياناتك كلها على الجهاز بس: الختمة، العلامات، المفضلة، تقدم الأذكار، وموضعك. صدّر نسخة
-            قبل ما تغيّر التليفون أو تمسح بيانات المتصفح.
+            بياناتك كلها على الجهاز بس: الختمة، العلامات، المفضلة، تقدم الأذكار، متتبع الصلوات، وموضعك.
+            صدّر نسخة قبل ما تغيّر التليفون أو تمسح بيانات المتصفح.
           </p>
           <div className="flex gap-2">
             <button
@@ -318,41 +311,48 @@ export function SettingsPage() {
           </div>
           {backupNote && <p className="text-[11.5px] text-accent">{backupNote}</p>}
         </Card>
-      </div>
 
-      <PrivacySection />
+        <Link
+          to="/downloads"
+          className="flex items-center justify-between rounded-[16px] border border-line bg-card p-4 text-[13.5px] shadow-[var(--shadow-card)]"
+        >
+          <span>التحميل للاستماع أوفلاين (الصوت والتفسير)</span>
+          <span className="text-accent">‹</span>
+        </Link>
+      </SettingsSection>
 
-      <div>
-        <SectionTitle>عن التطبيق</SectionTitle>
-  
-      <Card className="divide-y divide-line p-0 text-[12.5px] text-muted">
-        {(
-          [
-            ['المواقيت', 'بتوقيت جهازك، محسوبة لإحداثيات المدينة المختارة.'],
-            ['القرآن', 'بالرسم العثماني، المنتخب والميسر والوسيط.'],
+      <SettingsSection title="عن التطبيق" summary={`الإصدار ${toArabicDigits(APP_VERSION)}`}>
+        <PrivacySection bare />
+        <Card className="divide-y divide-line p-0 text-[12.5px] text-muted">
+          {(
             [
-              'الأذكار',
-              'وأحكامها من كتاب «الأذكار» للنووي (حلية الأبرار)، وما ليس فيه من «عمل اليوم والليلة» للنسائي.',
-            ],
-            ['الأذان', 'بصوت نصر الدين طوبار.'],
-            [
-              'رسم المصحف',
-              'على ترتيب مصحف المدينة (QPC2)، والبيانات من Quran.com. الخط: Amiri Quran (رخصة SIL OFL 1.1).',
-            ],
-            [
-              'المدن',
-              'قائمة المدن وإحداثياتها من GeoNames (رخصة CC BY 4.0)، والأسماء العربية مراجَعة واحدة واحدة، والمواقيت بتتحسب على جهازك.',
-            ],
-            ['الحقوق', 'الاستخدام شخصي. الحقوق لأصحابها.'],
-          ] as const
-        ).map(([label, value]) => (
-          <div key={label} className="flex gap-3 px-4 py-3">
-            <span className="w-[74px] shrink-0 text-[12px] font-semibold text-ink">{label}</span>
-            <span className="leading-relaxed">{value}</span>
-          </div>
-        ))}
-      </Card>
-      </div>
+              ['الإصدار', `${APP_VERSION} — تطبيق شخصي، بدون حساب أو سيرفر`],
+              ['المواقيت', 'بتوقيت جهازك، محسوبة لإحداثيات المدينة المختارة.'],
+              ['القرآن', 'بالرسم العثماني، المنتخب والميسر والوسيط.'],
+              [
+                'الأذكار',
+                'وأحكامها من كتاب «الأذكار» للنووي (حلية الأبرار)، وما ليس فيه من «عمل اليوم والليلة» للنسائي، وأذكار الصلاة من الصحيحين والسنن.',
+              ],
+              ['الأحاديث', 'من صحيح البخاري وصحيح مسلم، بالرقم في كل كتاب.'],
+              ['الأذان', 'بصوت نصر الدين طوبار.'],
+              [
+                'رسم المصحف',
+                'على ترتيب مصحف المدينة (QPC2)، والبيانات من Quran.com. الخط: Amiri Quran (رخصة SIL OFL 1.1).',
+              ],
+              [
+                'المدن',
+                'قائمة المدن وإحداثياتها من GeoNames (رخصة CC BY 4.0)، والأسماء العربية مراجَعة واحدة واحدة، والمواقيت بتتحسب على جهازك.',
+              ],
+              ['الحقوق', 'الاستخدام شخصي. الحقوق لأصحابها.'],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="flex gap-3 px-4 py-3">
+              <span className="w-[74px] shrink-0 text-[12px] font-semibold text-ink">{label}</span>
+              <span className="leading-relaxed">{value}</span>
+            </div>
+          ))}
+        </Card>
+      </SettingsSection>
 
       {pickerOpen && <CityPicker onClose={() => setPickerOpen(false)} />}
     </div>

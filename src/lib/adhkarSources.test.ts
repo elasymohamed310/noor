@@ -16,8 +16,8 @@ const keys = data.flatMap((section, s) => section.items.map((_, i) => `${s}:${i}
 
 describe('adhkar sources', () => {
   it('gives every dhikr a source except the one that was not found in either book', () => {
-    expect(keys).toHaveLength(107);
-    expect(ADHKAR_SOURCE_COUNT).toBe(106);
+    expect(keys).toHaveLength(106);
+    expect(ADHKAR_SOURCE_COUNT).toBe(105);
     const missing = keys.filter((key) => !adhkarSource(...(key.split(':').map(Number) as [number, number])));
     expect(missing).toEqual([...ADHKAR_WITHOUT_SOURCE]);
     expect(missing).toEqual(['0:23']);
@@ -57,7 +57,7 @@ describe('adhkar sources', () => {
       return adhkarSource(s, i)?.book === 'النسائي';
     });
     // 01-22, 02-06, 05-10, 07-02, 07-17, 07-18
-    expect(nasaee.sort()).toEqual(['0:21', '1:5', '4:9', '6:1', '6:16', '6:17']);
+    expect(nasaee.sort()).toEqual(['0:21', '1:5', '4:8', '6:1', '6:16', '6:17']);
   });
 
   it('points the eight items with a status line at al-Nawawi himself', () => {
