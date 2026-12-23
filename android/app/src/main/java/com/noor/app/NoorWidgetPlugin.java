@@ -33,6 +33,7 @@ public class NoorWidgetPlugin extends Plugin {
             .putLong(PrayerWidgetProvider.KEY_SAVED_AT, System.currentTimeMillis())
             .apply();
         PrayerWidgetProvider.renderAll(context);
+        PrayerLargeWidgetProvider.renderAll(context);
         JSObject result = new JSObject();
         result.put("ok", true);
         call.resolve(result);
@@ -48,6 +49,7 @@ public class NoorWidgetPlugin extends Plugin {
             .remove(PrayerWidgetProvider.KEY_SAVED_AT)
             .apply();
         PrayerWidgetProvider.renderAll(context);
+        PrayerLargeWidgetProvider.renderAll(context);
         call.resolve();
     }
 }

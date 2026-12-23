@@ -24,6 +24,7 @@ const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then(
 const MonthTimesPage = lazy(() => import('./features/times/MonthTimesPage').then((m) => ({ default: m.MonthTimesPage })));
 const StatsPage = lazy(() => import('./features/stats/StatsPage').then((m) => ({ default: m.StatsPage })));
 const HifzPage = lazy(() => import('./features/hifz/HifzPage').then((m) => ({ default: m.HifzPage })));
+const AsmasPage = lazy(() => import('./features/asmas/AsmasPage').then((m) => ({ default: m.AsmasPage })));
 
 function useTheme() {
   const theme = useSettings((s) => s.theme);
@@ -127,6 +128,7 @@ export default function App() {
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="stats" element={<StatsPage />} />
         <Route path="hifz" element={<HifzPage />} />
+        <Route path="asmas" element={<AsmasPage />} />
       </Route>
       </Routes>
       )}

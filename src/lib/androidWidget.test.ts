@@ -34,8 +34,30 @@ describe('prayer widget native wiring', () => {
     expect(activity.indexOf('registerPlugin')).toBeLessThan(activity.indexOf('super.onCreate'));
   });
 
+  it('ships the 4x2 widget next to the 2x1 one, sharing the same cache', () => {
+    expect(manifest).toContain('android:name=".PrayerLargeWidgetProvider"');
+    expect(manifest).toContain('@xml/noor_prayer_widget_large_info');
+    const large = read('res/layout/noor_prayer_widget_large.xml');
+    for (let i = 1; i <= 5; i++) expect(large).toContain(`@+id/widget_row_${i}`);
+    expect(large).toContain('Chronometer');
+    const info = read('res/xml/noor_prayer_widget_large_info.xml');
+    expect(info).toContain('@layout/noor_prayer_widget_large');
+    expect(info).toContain('android:targetCellWidth="4"');
+    expect(info).toContain('android:targetCellHeight="2"');
+    // the small one stays exactly as it was
+    expect(manifest).toContain('@xml/noor_prayer_widget_info');
+    expect(read('res/layout/noor_prayer_widget.xml')).toContain('@+id/widget_name');
+    const plugin = read('java/com/noor/app/NoorWidgetPlugin.java');
+    expect(plugin).toContain('PrayerWidgetProvider.renderAll(context)');
+    expect(plugin).toContain('PrayerLargeWidgetProvider.renderAll(context)');
+  });
+
   it('keeps the widget offline: no network calls in the native sources', () => {
-    for (const file of ['java/com/noor/app/PrayerWidgetProvider.java', 'java/com/noor/app/NoorWidgetPlugin.java']) {
+    for (const file of [
+      'java/com/noor/app/PrayerWidgetProvider.java',
+      'java/com/noor/app/PrayerLargeWidgetProvider.java',
+      'java/com/noor/app/NoorWidgetPlugin.java',
+    ]) {
       const source = read(file);
       expect(source).not.toMatch(/HttpURLConnection|OkHttp|java\.net\.URL/);
       expect(source).not.toContain('INTERNET');

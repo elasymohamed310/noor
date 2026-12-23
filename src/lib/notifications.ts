@@ -23,6 +23,7 @@ import {
 } from './prePrayer';
 import { CALENDAR_DEST, HOME_DEST, KHATMA_DEST, adhkarDest, destPath, type NotifDest } from './notifDest';
 import { toArabicDigits } from './format';
+import { DEFAULT_RAMADAN, isRamadan, normaliseRamadan, ramadanTimes, type RamadanSetting } from './ramadan';
 import type { City, PrayerKey } from '../types';
 
 export interface NotifSettings {
@@ -40,6 +41,8 @@ export interface NotifSettings {
   prePrayer?: PrePrayerSetting;
   /** optional fasting reminders (white days, Monday/Thursday); both switches off by default */
   fasting?: FastingSetting;
+  /** Ramadan imsak reminder; only ever fires inside Ramadan, off by default */
+  ramadan?: RamadanSetting;
 }
 
 export const DEFAULT_KHATMA = { enabled: false, time: '20:00' };
@@ -53,6 +56,7 @@ export const DEFAULT_NOTIF: NotifSettings = {
   khatma: DEFAULT_KHATMA,
   prePrayer: DEFAULT_PRE_PRAYER,
   fasting: DEFAULT_FASTING,
+  ramadan: DEFAULT_RAMADAN,
 };
 
 export const CHANNEL_ADHAN = 'noor-adhan-tobar-v1';
@@ -125,6 +129,7 @@ export function buildSchedule(
   const out: PlannedNotification[] = [];
   // a stored payload from before a section existed has no entry for it: fill it in
   const reminders = normaliseDhikrReminders(settings.dhikrReminders ?? DEFAULT_DHIKR_REMINDERS);
+  const ramadan = normaliseRamadan(settings.ramadan);
   const prePrayer = normalisePrePrayer(settings.prePrayer);
   const fasting = normaliseFasting(settings.fasting);
   for (let d = 0; d < days; d++) {
@@ -198,6 +203,21 @@ export function buildSchedule(
         push(new Date(slotAt(reminder.anchor).getTime() + reminder.offset * 60000));
       });
     }
+    // Ramadan only: an imsak reminder before Fajr. Outside Ramadan nothing is planned at all,
+    // so the reminder can never fire in another month.
+    if (ramadan.imsak && isRamadan(date, hijriOffset)) {
+      const { imsak } = ramadanTimes(date, city, options, ramadan.minutesBefore);
+      out.push({
+        id: base + 29,
+        at: imsak,
+        title: 'الإمساك',
+        body: `فاضل ${ramadan.minutesBefore} دقيقة على الفجر`,
+        channelId: CHANNEL_PRAYER,
+        exact: false,
+        dest: HOME_DEST,
+      });
+    }
+
     const khatma = settings.khatma ?? DEFAULT_KHATMA;
     const [kh, km] = khatma.time.split(':').map(Number);
     if (khatma.enabled && Number.isFinite(kh) && Number.isFinite(km)) {

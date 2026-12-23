@@ -6,4 +6,6 @@
     <string name="custom_url_scheme">com.noor.app</string>
     <string name="prayer_widget_name">نور — الصلاة القادمة</string>
     <string name="prayer_widget_description">الصلاة الجاية ووقتها والعدّ التنازلي، من غير إنترنت</string>
+    <string name="prayer_widget_large_name">نور — صلوات اليوم</string>
+    <string name="prayer_widget_large_description">صلوات اليوم الخمسة والصلاة الجاية بعدّادها، من غير إنترنت</string>
 </resources>
