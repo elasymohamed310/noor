@@ -6,12 +6,12 @@ import { clearErrors, readErrors } from '../../lib/errorLog';
  * What leaves the device, and what never does. Deliberately short and in plain
  * Egyptian Arabic: the user reads this to answer "where does my data go?".
  */
-export function PrivacySection() {
+export function PrivacySection({ bare = false }: { bare?: boolean } = {}) {
   const [errors, setErrors] = useState(() => readErrors());
 
   return (
     <div>
-      <SectionTitle>الخصوصية والاتصال</SectionTitle>
+      {!bare && <SectionTitle>الخصوصية والاتصال</SectionTitle>}
       <Card className="space-y-1.5 text-[12.5px] text-muted">
         <p>مفيش حساب ولا تسجيل، ومفيش تحليلات ولا إعلانات، ومفيش أي حاجة عن استخدامك بتتبعت لحد.</p>
         <p>
