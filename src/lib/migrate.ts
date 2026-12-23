@@ -1,3 +1,6 @@
+import { normaliseFasting } from './fasting';
+import { normalisePrePrayer } from './prePrayer';
+
 export const STORE_KEY = 'noor-settings';
 /**
  * Bumped when the persisted shape changes. 4 -> 5 added the optional lastRead.name;
@@ -5,8 +8,10 @@ export const STORE_KEY = 'noor-settings';
  * every stored payload that predates it.
  * 6 -> 7 added notif.dhikrReminders (one reminder per dhikr section); older
  * payloads get the defaults, which keep the old morning/evening behaviour.
+ * 7 -> 8 added notif.prePrayer and notif.fasting; both come from their defaults
+ * switched off, so an existing install schedules exactly what it did before.
  */
-export const STORE_VERSION = 7;
+export const STORE_VERSION = 8;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -63,6 +68,10 @@ export function migrateState<T extends Record<string, unknown>>(
               prayers: isObject(value.prayers)
                 ? { ...((fallback as { prayers: Record<string, boolean> }).prayers), ...value.prayers }
                 : (fallback as { prayers: Record<string, boolean> }).prayers,
+              // both normalised field by field: a payload from before they existed
+              // gets the defaults, and a hand-edited one cannot store junk
+              prePrayer: normalisePrePrayer(value.prePrayer),
+              fasting: normaliseFasting(value.fasting),
             }
           : fallback;
         break;

@@ -112,7 +112,15 @@ describe('buildSchedule horizon', () => {
 describe('diffPlan', () => {
   it('skips unchanged pending items, schedules new/changed, lists stale but not the test id', async () => {
     const { diffPlan, planSignature, TEST_NOTIFICATION_ID } = await load();
-    const mk = (id: number, t: number, exact = true) => ({ id, at: new Date(t), title: 't', body: 'b', channelId: 'c', exact });
+    const mk = (id: number, t: number, exact = true) => ({
+      id,
+      at: new Date(t),
+      title: 't',
+      body: 'b',
+      channelId: 'c',
+      exact,
+      dest: { dest: 'home' as const },
+    });
     const plan = [mk(1, 1000), mk(2, 2000), mk(3, 3000)];
     const sigs: Record<string, string> = { '1': planSignature(plan[0], true), '2': planSignature(mk(2, 1999), true) };
     const r = diffPlan(plan, new Set([1, 2, 9, TEST_NOTIFICATION_ID]), sigs, true);
@@ -121,7 +129,7 @@ describe('diffPlan', () => {
   });
   it('a change in exactness re-schedules the item', async () => {
     const { diffPlan, planSignature } = await load();
-    const n = { id: 1, at: new Date(1000), title: 't', body: 'b', channelId: 'c', exact: true };
+    const n = { id: 1, at: new Date(1000), title: 't', body: 'b', channelId: 'c', exact: true, dest: { dest: 'home' as const } };
     const r = diffPlan([n], new Set([1]), { '1': planSignature(n, false) }, true);
     expect(r.toSchedule).toHaveLength(1);
   });
@@ -197,6 +205,51 @@ describe('syncNotifications', () => {
     await Promise.all([a, b, c]);
     expect(state.maxInFlight).toBe(1);
     expect(state.calls.filter((x) => x === 'getPending')).toHaveLength(2); // first run + one collapsed follow-up
+  });
+});
+
+describe('deep links', () => {
+  it('hands every scheduled notification its destination in extra', async () => {
+    const { syncNotifications } = await load();
+    await syncNotifications(cairo, opts, on);
+    expect(state.scheduled.length).toBeGreaterThan(0);
+    expect(state.scheduled.every((n) => typeof n.extra === 'object' && typeof n.extra.dest === 'string')).toBe(true);
+    // a prayer opens the home screen, a dhikr reminder its own section
+    expect(state.scheduled.find((n) => n.title.startsWith('حان'))?.extra).toEqual({ dest: 'home' });
+    expect(state.scheduled.find((n) => n.title === 'أذكار الصباح')?.extra).toEqual({
+      dest: 'adhkar',
+      sectionIndex: 0,
+    });
+  });
+
+  it('re-schedules an item whose destination changed', async () => {
+    const { diffPlan, planSignature } = await load();
+    const base = { id: 21, at: new Date(1000), title: 't', body: 'b', channelId: 'c', exact: true };
+    const signatures = { '21': planSignature({ ...base, dest: { dest: 'home' } }, true) };
+    const r = diffPlan([{ ...base, dest: { dest: 'calendar' } }], new Set([21]), signatures, true);
+    expect(r.toSchedule).toHaveLength(1);
+    expect(r.staleIds).toEqual([]);
+  });
+
+  it('a changed hijri offset replaces the fasting reminders instead of adding a second set', async () => {
+    const { syncNotifications, buildSchedule, ID_STRIDE, FASTING_SLOT, DAYS_AHEAD } = await load();
+    const withFasting = {
+      ...on,
+      fasting: { whiteDays: true, weekdays: true, anchor: 'fajr' as const, offset: 30, time: '05:30' },
+    };
+    await syncNotifications(cairo, opts, withFasting, 0);
+    await syncNotifications(cairo, opts, withFasting, 1);
+    const expected = new Set(
+      buildSchedule(new Date(), cairo, opts, withFasting, DAYS_AHEAD, 1)
+        .filter((n) => n.id % ID_STRIDE === FASTING_SLOT.white)
+        .map((n) => n.id),
+    );
+    const pending = new Set(
+      state.pending.filter((p) => p.id % ID_STRIDE === FASTING_SLOT.white).map((p) => p.id),
+    );
+    expect([...pending].sort((a, b) => a - b)).toEqual([...expected].sort((a, b) => a - b));
+    // and nothing is pending twice
+    expect(new Set(state.pending.map((p) => p.id)).size).toBe(state.pending.length);
   });
 });
 

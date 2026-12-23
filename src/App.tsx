@@ -1,11 +1,13 @@
 import { lazy, useEffect } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useNavigate } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomePage } from './features/home/HomePage';
 import { QuranPage } from './features/quran/QuranPage';
 import { useSettings } from './app/store';
 import { resync } from './features/settings/NotificationsSection';
+import { isNative } from './lib/notifications';
+import { destPath, parseNotifDest } from './lib/notifDest';
 import { pushPrayerWidget } from './lib/prayerWidget';
 import { FirstRun } from './features/onboarding/FirstRun';
 
@@ -42,12 +44,13 @@ function useNotificationSync() {
   const method = useSettings((s) => s.method);
   const madhab = useSettings((s) => s.madhab);
   const adjustments = useSettings((s) => s.adjustments);
+  const hijriOffset = useSettings((s) => s.hijriOffset);
   const notif = useSettings((s) => s.notif);
   useEffect(() => {
     resync().catch(() => undefined);
     // keep the home-screen widget fed with the same locally computed times
     pushPrayerWidget(city, { method, madhab, adjustments }).catch(() => undefined);
-  }, [city, method, madhab, adjustments, notif]);
+  }, [city, method, madhab, adjustments, hijriOffset, notif]);
   // Re-plan when the app comes back to the foreground (extends the 30-day window and picks up a
   // changed exact-alarm permission). Unchanged items are skipped inside the sync.
   useEffect(() => {
@@ -61,9 +64,44 @@ function useNotificationSync() {
   }, [city, method, madhab, adjustments]);
 }
 
+/**
+ * A tap on a notification opens the screen it is about.
+ *
+ * The destination rides in the notification's `extra` (lib/notifDest.ts). The
+ * plugin hands the tap over through `localNotificationActionPerformed`, and it
+ * keeps the event until a listener is attached, so this also covers the cold
+ * start where the tap is what launched the app. A notification from an older
+ * build, or one with no `extra` at all, opens the home screen.
+ */
+function useNotificationDeepLink() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!isNative()) return;
+    let cancelled = false;
+    let detach: (() => void) | undefined;
+    void (async () => {
+      try {
+        const { LocalNotifications } = await import('@capacitor/local-notifications');
+        const handle = await LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
+          navigate(destPath(parseNotifDest(action.notification?.extra)));
+        });
+        if (cancelled) void handle.remove();
+        else detach = () => void handle.remove();
+      } catch {
+        // no plugin on this platform (web build): there are no notifications to tap
+      }
+    })();
+    return () => {
+      cancelled = true;
+      detach?.();
+    };
+  }, [navigate]);
+}
+
 export default function App() {
   useTheme();
   useNotificationSync();
+  useNotificationDeepLink();
   const onboarded = useSettings((s) => s.onboarded);
   return (
     <ErrorBoundary>

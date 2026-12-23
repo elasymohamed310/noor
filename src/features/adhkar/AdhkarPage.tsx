@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
 import type { AdhkarSection } from '../../types';
 import { useShareImage } from '../share/ShareImage';
 import { adhkarNote } from '../../lib/adhkarRulings';
+import { sectionFromHash } from '../../lib/notifDest';
 import {
   ADHKAR_SOURCE_SUBTITLE,
   ADHKAR_SOURCE_TITLE,
@@ -27,6 +28,10 @@ export function AdhkarPage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [open, setOpen] = useState<number | null>(0);
   const [tab, setTab] = useState<'all' | 'favorites'>('all');
+  // a notification tap opens the section it was about: "#/adhkar?section=3"
+  const [focusSection, setFocusSection] = useState<number | null>(() => sectionFromHash(window.location.hash));
+  const [highlight, setHighlight] = useState<number | null>(null);
+  const sectionRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
   const [draftCount, setDraftCount] = useState(1);
@@ -41,6 +46,30 @@ export function AdhkarPage() {
   const addCustom = useSettings((s) => s.addCustom);
   const removeCustom = useSettings((s) => s.removeCustom);
   const { share: shareImage, overlay: shareOverlay } = useShareImage();
+
+  useEffect(() => {
+    const onHash = () => setFocusSection(sectionFromHash(window.location.hash));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // open and briefly mark the section a notification asked for
+  useEffect(() => {
+    if (focusSection === null || !sections || focusSection >= sections.length) return;
+    setTab('all');
+    setOpen(focusSection);
+    setHighlight(focusSection);
+    const timer = window.setTimeout(() => setHighlight(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [focusSection, sections]);
+
+  // Scroll only once the section is open: opening it collapses another one, so
+  // scrolling in the effect above would land on a layout that is about to move.
+  useEffect(() => {
+    if (highlight === null) return;
+    // scroll-mt on the section keeps it clear of the sticky header
+    sectionRefs.current[highlight]?.scrollIntoView?.({ block: 'start' });
+  }, [highlight]);
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/adhkar.json`)
@@ -291,7 +320,16 @@ export function AdhkarPage() {
           {rowsBySection.map((group, i) => {
             const isOpen = open === i;
             return (
-              <div key={group.section.t} className="rounded-[16px] border border-line bg-card">
+              <div
+                key={group.section.t}
+                ref={(node) => {
+                  sectionRefs.current[i] = node;
+                }}
+                className={
+                  'scroll-mt-[84px] rounded-[16px] border border-line bg-card' +
+                  (highlight === i ? ' ring-2 ring-accent' : '')
+                }
+              >
                 <button
                   type="button"
                   onClick={() => setOpen(isOpen ? null : i)}

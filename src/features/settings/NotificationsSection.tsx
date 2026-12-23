@@ -3,6 +3,7 @@ import { Card, SectionTitle } from '../../components/ui/Card';
 import { useSettings } from '../../app/store';
 import { PRAYER_LABELS } from '../../lib/prayer';
 import { DhikrRemindersSection, PrayerWidgetCard } from './DhikrRemindersSection';
+import { PrePrayerFastingSection } from './PrePrayerFastingSection';
 import { resync } from '../../lib/resync';
 import {
   DEFAULT_KHATMA,
@@ -139,6 +140,7 @@ export function NotificationsSection() {
             ),
           )}
         </ul>
+        <PrePrayerFastingSection />
         {status === 'denied' && (
           <p className="text-[12px] text-danger">الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الموبايل.</p>
         )}
