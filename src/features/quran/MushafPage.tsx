@@ -42,6 +42,10 @@ export function MushafPage() {
   const bookmarks = useSettings((s) => s.bookmarks);
   const toggleBookmark = useSettings((s) => s.toggleBookmark);
   const markPageRead = useSettings((s) => s.markPageRead);
+  const hifz = useSettings((s) => s.hifz);
+  const setHifzHideMode = useSettings((s) => s.setHifzHideMode);
+  const toggleHifzWord = useSettings((s) => s.toggleHifzWord);
+  const toggleHifzAyah = useSettings((s) => s.toggleHifzAyah);
   const unmarkPageRead = useSettings((s) => s.unmarkPageRead);
 
   const [menu, setMenu] = useState<{ surah: number; ayah: number } | null>(null);
@@ -159,22 +163,44 @@ export function MushafPage() {
             else words.push(token);
           }
           const isPlaying = audioSurah === surah && audio.ayah === ayah;
-          return words.map((word, i) => (
-            <span
-              key={`${surah}-${ayah}-${i}`}
-              className={'mword' + (isPlaying ? ' rounded-[6px] bg-accent-soft' : '')}
-              onPointerDown={() => startPress(surah, ayah)}
-              onPointerUp={cancelPress}
-              onPointerLeave={cancelPress}
-              onPointerCancel={cancelPress}
-              onContextMenu={(e) => e.preventDefault()}
-            >
-              {word}
-              {i === words.length - 1 && ends === 1 && (
-                <span className="ayah-badge">{toArabicDigits(ayah)}</span>
-              )}
-            </span>
-          ));
+          const hiddenValue = hifz.hidden[`${surah}:${ayah}`];
+          const wholeHidden = hiddenValue === true;
+          return words.map((word, i) => {
+            const hidden = wholeHidden || (Array.isArray(hiddenValue) && hiddenValue.includes(i));
+            return (
+              <span
+                key={`${surah}-${ayah}-${i}`}
+                className={
+                  'mword' +
+                  (isPlaying ? ' rounded-[6px] bg-accent-soft' : '') +
+                  (hidden ? ' mword--hidden' : '')
+                }
+                onPointerDown={() => startPress(surah, ayah)}
+                onPointerUp={cancelPress}
+                onPointerLeave={cancelPress}
+                onPointerCancel={cancelPress}
+                onContextMenu={(e) => e.preventDefault()}
+                onClick={() => {
+                  // in وضع الحفظ a tap hides or reveals the word; the long-press menu still works
+                  if (hifz.hideMode) toggleHifzWord(surah, ayah, i);
+                }}
+              >
+                {word}
+                {i === words.length - 1 && ends === 1 && (
+                  <span
+                    className="ayah-badge"
+                    onClick={(e) => {
+                      if (!hifz.hideMode) return;
+                      e.stopPropagation();
+                      toggleHifzAyah(surah, ayah);
+                    }}
+                  >
+                    {toArabicDigits(ayah)}
+                  </span>
+                )}
+              </span>
+            );
+          });
         })}
       </div>
     );
@@ -221,8 +247,27 @@ export function MushafPage() {
         </div>
       </div>
 
+      <div className="flex items-center justify-between gap-2 rounded-[14px] border border-line bg-card px-3 py-2">
+        <p className="text-[11px] leading-relaxed text-muted">
+          {hifz.hideMode
+            ? 'دوس على أي كلمة تخفيها، وعلى رقم الآية تخفيها كلها. دوس تاني ترجعها.'
+            : 'اختبر حفظك: خبّي كلمة أو آية كاملة وارجع اكشفها.'}
+        </p>
+        <button
+          type="button"
+          aria-pressed={hifz.hideMode}
+          onClick={() => setHifzHideMode(!hifz.hideMode)}
+          className={
+            'min-h-[44px] shrink-0 rounded-[10px] border px-3 text-[12px] ' +
+            (hifz.hideMode ? 'border-accent bg-accent-soft font-semibold text-accent' : 'border-line bg-bg text-muted')
+          }
+        >
+          {hifz.hideMode ? 'وضع الحفظ ✓' : 'وضع الحفظ'}
+        </button>
+      </div>
+
       <div
-        className="mushaf-sheet"
+        className={'mushaf-sheet' + (hifz.hideMode ? ' mushaf-sheet--hide' : '')}
         style={{ '--mushaf-fs': `${fontPx}px` } as CSSProperties}
         onTouchStart={(e) => {
           touchX.current = e.touches[0].clientX;

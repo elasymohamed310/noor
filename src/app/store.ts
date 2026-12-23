@@ -4,6 +4,15 @@ import type { City, PrayerKey, ThemeMode } from '../types';
 import { DEFAULT_RECITER } from '../lib/reciters';
 import { DEFAULT_NOTIF, type NotifSettings } from '../lib/notifications';
 import { EMPTY_PRAYER_LOG, setMark, type PrayerLog } from '../lib/prayerLog';
+import {
+  EMPTY_HIFZ,
+  markMemorised,
+  markReviewed,
+  toggleHiddenAyah,
+  toggleHiddenWord,
+  type HifzPlan,
+  type HifzState,
+} from '../lib/hifz';
 import { dateKey } from '../lib/dayKey';
 import { STORE_KEY, STORE_VERSION, migrateState } from '../lib/migrate';
 
@@ -72,6 +81,15 @@ interface SettingsState {
   favorites: string[];
   /** prayer tracker: day key -> prayer -> prayed/missed; empty on a fresh install */
   prayerLog: PrayerLog;
+  /** وضع الحفظ: the memorisation plan, its progress, and what is hidden in the mushaf */
+  hifz: HifzState;
+  startHifzPlan: (plan: HifzPlan) => void;
+  stopHifzPlan: () => void;
+  markHifzMemorised: (surah: number, ayah: number, day: string) => void;
+  markHifzReviewed: (surah: number, ayah: number, day: string) => void;
+  toggleHifzWord: (surah: number, ayah: number, word: number) => void;
+  toggleHifzAyah: (surah: number, ayah: number) => void;
+  setHifzHideMode: (on: boolean) => void;
   markPrayer: (day: string, prayer: PrayerKey, mark: 'prayed' | 'missed') => void;
   custom: CustomDhikr[];
   tasbih: TasbihState;
@@ -134,6 +152,7 @@ export const DATA_DEFAULTS = {
   adhkarRulings: true,
   favorites: [] as string[],
   prayerLog: EMPTY_PRAYER_LOG,
+  hifz: EMPTY_HIFZ,
   custom: [] as CustomDhikr[],
   tasbih: { count: 0, total: 0, target: 33, day: todayKey() } as TasbihState,
   reciter: DEFAULT_RECITER,
@@ -244,6 +263,17 @@ export const useSettings = create<SettingsState>()(
           delete progress[id];
           return { adhkarProgress: progress };
         }),
+      startHifzPlan: (plan) => set((state) => ({ hifz: { ...state.hifz, plan } })),
+      stopHifzPlan: () => set((state) => ({ hifz: { ...state.hifz, plan: null } })),
+      markHifzMemorised: (surah, ayah, day) =>
+        set((state) => ({ hifz: markMemorised(state.hifz, surah, ayah, day) })),
+      markHifzReviewed: (surah, ayah, day) =>
+        set((state) => ({ hifz: markReviewed(state.hifz, surah, ayah, day) })),
+      toggleHifzWord: (surah, ayah, word) =>
+        set((state) => ({ hifz: toggleHiddenWord(state.hifz, surah, ayah, word) })),
+      toggleHifzAyah: (surah, ayah) =>
+        set((state) => ({ hifz: toggleHiddenAyah(state.hifz, surah, ayah) })),
+      setHifzHideMode: (on) => set((state) => ({ hifz: { ...state.hifz, hideMode: on } })),
       markPrayer: (day, prayer, mark) =>
         set((state) => ({ prayerLog: setMark(state.prayerLog, day, prayer, mark) })),
       toggleFavorite: (id) =>

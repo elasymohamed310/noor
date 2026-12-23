@@ -62,7 +62,7 @@ describe('adhkar status line preference', () => {
     expect(migrated.fontPx).toBe(30);
     expect(migrated.favorites).toEqual(['a']);
     // 8 added notif.prePrayer and notif.fasting; nothing this payload touches changed
-    expect(STORE_VERSION).toBe(8);
+    expect(STORE_VERSION).toBe(9);
   });
 
   it('does not turn the line back on for someone who turned it off', () => {
