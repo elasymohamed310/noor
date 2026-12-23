@@ -22,6 +22,7 @@ const AdhkarPage = lazy(() => import('./features/adhkar/AdhkarPage').then((m) =>
 const QiblaPage = lazy(() => import('./features/qibla/QiblaPage').then((m) => ({ default: m.QiblaPage })));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const MonthTimesPage = lazy(() => import('./features/times/MonthTimesPage').then((m) => ({ default: m.MonthTimesPage })));
+const StatsPage = lazy(() => import('./features/stats/StatsPage').then((m) => ({ default: m.StatsPage })));
 
 function useTheme() {
   const theme = useSettings((s) => s.theme);
@@ -123,6 +124,7 @@ export default function App() {
         <Route path="times" element={<MonthTimesPage />} />
         <Route path="tasbih" element={<TasbihPage />} />
         <Route path="calendar" element={<CalendarPage />} />
+        <Route path="stats" element={<StatsPage />} />
       </Route>
       </Routes>
       )}

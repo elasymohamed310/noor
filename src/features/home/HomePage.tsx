@@ -10,6 +10,10 @@ import { portionFor } from '../../lib/khatma';
 import { hijriDate, weekdayName } from '../../lib/hijri';
 import { daySlots, nextPrayer } from '../../lib/prayer';
 import { todayKey, useSettings } from '../../app/store';
+import { markFor } from '../../lib/prayerLog';
+import { dayScore, prayerStreak, prayerTotals } from '../../lib/stats';
+import { hadithForDay } from '../../lib/hadith';
+import { useShareImage } from '../share/ShareImage';
 import { CityPicker } from '../location/CityPicker';
 
 
@@ -23,6 +27,9 @@ export function HomePage() {
   const lastRead = useSettings((s) => s.lastRead);
   const mushafPage = useSettings((s) => s.mushafPage);
   const khatma = useSettings((s) => s.khatma);
+  const prayerLog = useSettings((s) => s.prayerLog);
+  const markPrayer = useSettings((s) => s.markPrayer);
+  const { share: shareImage, overlay: shareOverlay } = useShareImage();
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const dayKey = now.toDateString();
@@ -34,6 +41,11 @@ export function HomePage() {
 
   const currentIndex = slots.reduce((acc, slot, i) => (slot.at.getTime() <= now.getTime() ? i : acc), -1);
   const todayPortion = khatma ? portionFor(khatma, todayKey(now)) : null;
+  const today = todayKey(now);
+  const streak = prayerStreak(prayerLog, today);
+  const week = prayerTotals(prayerLog, today, 7);
+  const todayScore = dayScore(prayerLog, today);
+  const hadith = hadithForDay(today);
 
   // the prayer after the next one, so the card answers "and then what?"
   const prayersToday = slots.filter((slot) => slot.isPrayer);
@@ -179,13 +191,91 @@ export function HomePage() {
                     </span>
                   )}
                 </span>
-                <span className={'num text-[14px] ' + (isNext ? 'font-semibold text-accent' : 'text-muted')}>
-                  {formatClock(slot.at)}
+                <span className="flex items-center gap-1.5">
+                  <span className={'num text-[14px] ' + (isNext ? 'font-semibold text-accent' : 'text-muted')}>
+                    {formatClock(slot.at)}
+                  </span>
+                  {slot.isPrayer && (
+                    <span className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label={`${slot.name}: صليتها`}
+                        aria-pressed={markFor(prayerLog, today, slot.key) === 'prayed'}
+                        onClick={() => markPrayer(today, slot.key, 'prayed')}
+                        className={
+                          'grid h-8 w-8 place-items-center rounded-full border ' +
+                          (markFor(prayerLog, today, slot.key) === 'prayed'
+                            ? 'border-accent bg-accent text-white'
+                            : 'border-line text-muted')
+                        }
+                      >
+                        <Icon name="check" size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${slot.name}: فاتتني`}
+                        aria-pressed={markFor(prayerLog, today, slot.key) === 'missed'}
+                        onClick={() => markPrayer(today, slot.key, 'missed')}
+                        className={
+                          'grid h-8 w-8 place-items-center rounded-full border ' +
+                          (markFor(prayerLog, today, slot.key) === 'missed'
+                            ? 'border-danger bg-danger text-white'
+                            : 'border-line text-muted')
+                        }
+                      >
+                        <Icon name="close" size={13} />
+                      </button>
+                    </span>
+                  )}
                 </span>
               </li>
             );
           })}
         </ul>
+      </Card>
+
+      <Card className="p-0">
+        <div className="flex items-center justify-between px-4 pb-1 pt-3.5">
+          <h2 className="text-[13.5px] font-semibold">متتبع الصلوات</h2>
+          <Link to="/stats" className="-my-2 inline-flex min-h-[44px] items-center px-1 text-[12px] text-accent">
+            الإحصائيات
+          </Link>
+        </div>
+        <div className="px-4 pb-3.5 pt-2">
+          <p className="text-[13px]">
+            {todayScore.complete
+              ? 'النهارده كامل، ربنا يتقبل'
+              : `النهارده ${toArabicDigits(todayScore.prayed)} من ${toArabicDigits(5)} صلاة`}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted">
+            سلسلة {toArabicDigits(streak)} يوم · آخر ٧ أيام {toArabicDigits(week.prayed)} من{' '}
+            {toArabicDigits(week.days * 5)}
+          </p>
+        </div>
+      </Card>
+
+      <Card className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[13.5px] font-semibold">حديث اليوم</h2>
+          <button
+            type="button"
+            onClick={() =>
+              shareImage({
+                text: hadith.text,
+                reference: `${hadith.source} — ${hadith.grading}`,
+                kind: 'hadith',
+              })
+            }
+            aria-label="مشاركة حديث اليوم كصورة"
+            className="grid h-11 w-11 place-items-center rounded-full text-muted"
+          >
+            <Icon name="share" size={15} />
+          </button>
+        </div>
+        <p className="text-[15px] leading-[2.05]">{hadith.text}</p>
+        <p className="text-[11px] text-muted">
+          {hadith.narrator} — {hadith.source} · {hadith.grading}
+        </p>
       </Card>
 
       <div className="grid grid-cols-2 gap-2.5">
@@ -231,6 +321,7 @@ export function HomePage() {
       </p>
 
       {pickerOpen && <CityPicker onClose={() => setPickerOpen(false)} />}
+      {shareOverlay}
     </div>
   );
 }

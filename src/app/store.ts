@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { City, PrayerKey, ThemeMode } from '../types';
 import { DEFAULT_RECITER } from '../lib/reciters';
 import { DEFAULT_NOTIF, type NotifSettings } from '../lib/notifications';
+import { EMPTY_PRAYER_LOG, setMark, type PrayerLog } from '../lib/prayerLog';
 import { dateKey } from '../lib/dayKey';
 import { STORE_KEY, STORE_VERSION, migrateState } from '../lib/migrate';
 
@@ -69,6 +70,9 @@ interface SettingsState {
   adhkarRulings: boolean;
   setAdhkarRulings: (on: boolean) => void;
   favorites: string[];
+  /** prayer tracker: day key -> prayer -> prayed/missed; empty on a fresh install */
+  prayerLog: PrayerLog;
+  markPrayer: (day: string, prayer: PrayerKey, mark: 'prayed' | 'missed') => void;
   custom: CustomDhikr[];
   tasbih: TasbihState;
   reciter: string;
@@ -129,6 +133,7 @@ export const DATA_DEFAULTS = {
   /** Show the short hadith status line under each unresolved dhikr. On by default. */
   adhkarRulings: true,
   favorites: [] as string[],
+  prayerLog: EMPTY_PRAYER_LOG,
   custom: [] as CustomDhikr[],
   tasbih: { count: 0, total: 0, target: 33, day: todayKey() } as TasbihState,
   reciter: DEFAULT_RECITER,
@@ -239,6 +244,8 @@ export const useSettings = create<SettingsState>()(
           delete progress[id];
           return { adhkarProgress: progress };
         }),
+      markPrayer: (day, prayer, mark) =>
+        set((state) => ({ prayerLog: setMark(state.prayerLog, day, prayer, mark) })),
       toggleFavorite: (id) =>
         set((state) => ({
           favorites: state.favorites.includes(id)

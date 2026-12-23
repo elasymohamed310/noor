@@ -8,10 +8,14 @@ export const STORE_KEY = 'noor-settings';
  * every stored payload that predates it.
  * 6 -> 7 added notif.dhikrReminders (one reminder per dhikr section); older
  * payloads get the defaults, which keep the old morning/evening behaviour.
+ * 7 -> 8 added prayerLog (the prayer tracker); an older payload simply has no
+ * days marked, and nothing else is touched.
  * 7 -> 8 added notif.prePrayer and notif.fasting; both come from their defaults
  * switched off, so an existing install schedules exactly what it did before.
  */
 export const STORE_VERSION = 8;
+
+import { normalisePrayerLog } from './prayerLog';
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -59,6 +63,9 @@ export function migrateState<T extends Record<string, unknown>>(
       case 'downloaded':
       case 'adhkarProgress':
         base[key] = numbersOnly(value, {});
+        break;
+      case 'prayerLog':
+        base[key] = normalisePrayerLog(value);
         break;
       case 'notif':
         base[key] = isObject(value)
