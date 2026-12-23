@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { formatClock, toArabicDigits } from '../../lib/format';
 import { daySlots } from '../../lib/prayer';
 import { hijriDate } from '../../lib/hijri';
@@ -28,6 +28,7 @@ export function MonthTimesPage() {
       return {
         day: i + 1,
         isToday: i + 1 === today.getDate(),
+        isFriday: date.getDay() === 5,
         hijri: hijriDate(date, hijriOffset).day,
         times: slots.map((slot) => formatClock(slot.at)),
       };
@@ -36,26 +37,14 @@ export function MonthTimesPage() {
 
   return (
     <div className="fade-up space-y-3">
-      <div className="flex items-center gap-2">
-        <Link
-          to="/"
-          aria-label="رجوع"
-          className="grid h-9 w-9 place-items-center rounded-[12px] border border-line bg-card"
-        >
-          <Icon name="back" size={18} />
-        </Link>
-        <div>
-          <h1 className="text-[16px] font-bold">مواقيت {monthName}</h1>
-          <p className="text-[11.5px] text-muted">{city.name}</p>
-        </div>
-      </div>
+      <PageHeader to="/" title={`مواقيت ${monthName}`} subtitle={`${city.name} · الأوقات بتوقيت جهازك`} />
 
-      <div className="overflow-hidden rounded-[18px] border border-line bg-card shadow-[var(--shadow-card)]">
+      <div className="max-h-[calc(100dvh-200px)] overflow-y-auto rounded-[var(--radius-lg)] border border-line bg-card shadow-[var(--shadow-1)]">
         <table className="w-full border-collapse text-center">
-          <thead>
-            <tr className="bg-accent-soft text-[11px] text-accent">
+          <thead className="sticky top-0 z-10">
+            <tr className="bg-accent-soft text-[11px] font-semibold text-accent shadow-[0_1px_0_var(--line)]">
               {HEADERS.map((h) => (
-                <th key={h} className="py-2 font-semibold">
+                <th key={h} className="py-2.5 font-semibold">
                   {h}
                 </th>
               ))}
@@ -66,12 +55,22 @@ export function MonthTimesPage() {
               <tr
                 key={row.day}
                 className={
-                  'border-t border-line text-[10px] ' + (row.isToday ? 'bg-accent-soft/50 font-semibold' : '')
+                  'h-11 border-t border-line text-[11px] ' +
+                  (row.isToday
+                    ? 'bg-accent-soft font-semibold text-accent'
+                    : row.isFriday
+                      ? 'bg-gold/[0.07]'
+                      : 'odd:bg-surface-2/60')
                 }
               >
                 <td className="num py-1.5">
-                  {toArabicDigits(row.day)}
-                  <span className="block text-[8.5px] font-normal text-muted">{row.hijri}</span>
+                  <span className="flex items-center justify-center gap-1">
+                    {row.isToday && <Icon name="sun" size={11} />}
+                    {toArabicDigits(row.day)}
+                  </span>
+                  <span className="num block text-[9px] font-normal text-muted">
+                    {row.isFriday ? 'جمعة' : row.hijri}
+                  </span>
                 </td>
                 {row.times.map((time, i) => (
                   <td key={i} className="num whitespace-nowrap py-1.5">
@@ -84,8 +83,9 @@ export function MonthTimesPage() {
         </table>
       </div>
 
-      <p className="pb-2 text-center text-[11px] text-muted">
-        الأوقات بتوقيت جهازك · طريقة {method === 'egyptian' ? 'الهيئة المصرية' : 'مختارة من الإعدادات'}
+      <p className="pb-2 text-center text-[11px] leading-relaxed text-muted">
+        طريقة {method === 'egyptian' ? 'الهيئة المصرية العامة للمساحة' : 'مختارة من الإعدادات'} · الصف
+        الملوّن هو النهارده، والجمعة بلمسة ذهبية خفيفة.
       </p>
     </div>
   );

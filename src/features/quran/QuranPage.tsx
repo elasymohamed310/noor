@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ayahHref } from '../../lib/links';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { queryWords } from '../../lib/arabic';
 import { useQuran } from './useQuran';
 import { useAyahSearch } from './useAyahSearch';
+import { loadPageMeta, pageOfAyah } from '../../lib/pages';
 import { HighlightedAyah } from './HighlightedAyah';
 
 type Mode = 'surahs' | 'ayahs';
@@ -13,7 +15,21 @@ export function QuranPage() {
   const { data, loading, error } = useQuran();
   const [mode, setMode] = useState<Mode>('surahs');
   const [query, setQuery] = useState('');
-  const { hits, total, ready, searching, search, clear } = useAyahSearch(data);
+  const { hits, total, ready, searching, search, loadMore, clear } = useAyahSearch(data);
+
+  // page numbers come from the same generated index the mushaf and the khatma use
+  const [pageOf, setPageOf] = useState<((surah: number, ayah: number) => number) | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadPageMeta()
+      .then((meta) => {
+        if (alive) setPageOf(() => (surah: number, ayah: number) => pageOfAyah(meta, surah, ayah));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (mode !== 'ayahs') return;
@@ -54,7 +70,7 @@ export function QuranPage() {
               clear();
             }}
             className={
-              'flex-1 rounded-[11px] px-3 py-1.5 text-[12.5px] ' +
+              'flex-1 min-h-[44px] rounded-[11px] px-3 py-1.5 text-[12.5px] ' +
               (mode === tab.id ? 'bg-accent-soft font-semibold text-accent' : 'text-muted')
             }
           >
@@ -69,10 +85,10 @@ export function QuranPage() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={mode === 'surahs' ? 'دوّر على سورة…' : 'دوّر على كلمة في القرآن…'}
-          className="w-full bg-transparent text-[14px] outline-none placeholder:text-muted"
+          className="min-h-[44px] w-full bg-transparent text-[14px] outline-none placeholder:text-muted"
         />
         {query && (
-          <button type="button" onClick={() => setQuery('')} aria-label="مسح" className="text-muted">
+          <button type="button" onClick={() => setQuery('')} aria-label="مسح" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted">
             <Icon name="close" size={15} />
           </button>
         )}
@@ -97,25 +113,44 @@ export function QuranPage() {
             </p>
           )}
           <ul className="space-y-2">
-            {hits.map((hit) => (
-              <li key={`${hit.surah}-${hit.ayah}`}>
-                <Link
-                  to={`/quran/${hit.surah}`}
-                  className="block rounded-[16px] border border-line bg-card px-3.5 py-3 shadow-[var(--shadow-card)]"
-                >
-                  <span className="mb-1 flex items-center justify-between text-[11px] text-accent">
-                    <span>
-                      سورة {hit.surahName} · آية {toArabicDigits(hit.ayah)}
+            {hits.map((hit) => {
+              const page = pageOf ? pageOf(hit.surah, hit.ayah) : null;
+              return (
+                <li key={`${hit.surah}-${hit.ayah}`} className="rounded-[16px] border border-line bg-card shadow-[var(--shadow-card)]">
+                  <Link to={`/mushaf/${page ?? 1}`} className="block px-3.5 pb-1.5 pt-3">
+                    <span className="mb-1 flex items-center justify-between text-[11px] text-accent">
+                      <span>
+                        سورة {hit.surahName} · آية {toArabicDigits(hit.ayah)}
+                      </span>
+                      <span className="num text-muted">
+                        {page ? `صفحة ${toArabicDigits(page)}` : 'المصحف'}
+                      </span>
                     </span>
-                    <Icon name="back" size={13} className="rotate-180 opacity-60" />
-                  </span>
-                  <span className="block text-[14.5px] leading-[2]">
-                    <HighlightedAyah text={hit.text} words={words} />
-                  </span>
-                </Link>
-              </li>
-            ))}
+                    <span className="line-clamp-2 block text-[14.5px] leading-[2]">
+                      <HighlightedAyah text={hit.text} words={words} />
+                    </span>
+                  </Link>
+                  <div className="flex items-center justify-between px-3.5 pb-2">
+                    <Link to={ayahHref(hit.surah, hit.ayah)} className="inline-flex min-h-[44px] items-center text-[11.5px] text-accent">
+                      افتح في السورة
+                    </Link>
+                    <Link to={`/mushaf/${page ?? 1}`} className="inline-flex min-h-[44px] items-center text-[11.5px] text-muted">
+                      صفحة المصحف
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
+          {!searching && hits.length > 0 && hits.length < total && (
+            <button
+              type="button"
+              onClick={loadMore}
+              className="w-full rounded-[14px] border border-line bg-card px-3 py-3 text-[12.5px] text-accent"
+            >
+              اعرض المزيد ({toArabicDigits(total - hits.length)} كمان)
+            </button>
+          )}
           {!searching && query.trim().length >= 2 && hits.length === 0 && (
             <p className="rounded-[16px] bg-card p-4 text-center text-[13px] text-muted">
               مفيش آية فيها الكلمة دي. جرّب كلمة أقصر.
@@ -125,14 +160,14 @@ export function QuranPage() {
       )}
 
       {mode === 'surahs' && data && (
-        <ul className="space-y-2">
+        <ul className="overflow-hidden rounded-[18px] border border-line bg-card shadow-[var(--shadow-1)]">
           {surahs.map((s) => (
-            <li key={s.n}>
+            <li key={s.n} className="border-b border-line last:border-b-0">
               <Link
                 to={`/quran/${s.n}`}
-                className="flex items-center gap-3 rounded-[16px] border border-line bg-card px-3 py-2.5 shadow-[var(--shadow-card)] active:scale-[0.995]"
+                className="flex min-h-[60px] items-center gap-3 px-3.5 py-2.5 active:bg-accent-soft/40"
               >
-                <span className="num grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-accent-soft text-[12.5px] font-semibold text-accent">
+                <span className="num grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">
                   {toArabicDigits(s.n)}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -155,14 +190,14 @@ export function QuranPage() {
       <div className="grid grid-cols-2 gap-2">
         <Link
           to="/mushaf/1"
-          className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 text-[12.5px] text-accent"
+          className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 min-h-[44px] text-[12.5px] text-accent"
         >
           <Icon name="book" size={15} />
           المصحف بالصفحات
         </Link>
         <Link
           to="/khatma"
-          className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 text-[12.5px] text-accent"
+          className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 min-h-[44px] text-[12.5px] text-accent"
         >
           <Icon name="bookmark" size={15} />
           الختمة والورد
@@ -171,7 +206,7 @@ export function QuranPage() {
 
       <Link
         to="/bookmarks"
-        className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 text-[12.5px] text-accent"
+        className="flex items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-3 py-2.5 min-h-[44px] text-[12.5px] text-accent"
       >
         <Icon name="bookmark" size={15} />
         العلامات المرجعية

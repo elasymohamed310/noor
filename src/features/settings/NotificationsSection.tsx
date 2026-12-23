@@ -2,7 +2,11 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Card, SectionTitle } from '../../components/ui/Card';
 import { useSettings } from '../../app/store';
 import { PRAYER_LABELS } from '../../lib/prayer';
+import { DhikrRemindersSection, PrayerWidgetCard } from './DhikrRemindersSection';
+import { PrePrayerFastingSection } from './PrePrayerFastingSection';
+import { resync } from '../../lib/resync';
 import {
+  DEFAULT_KHATMA,
   daysOfCoverage,
   ensurePermission,
   exactAlarmState,
@@ -11,7 +15,6 @@ import {
   openExactAlarmSettings,
   sendTestNotification,
   subscribeSyncStatus,
-  syncNotifications,
   type ExactState,
   type NotifResult,
 } from '../../lib/notifications';
@@ -21,6 +24,8 @@ const KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
 export function NotificationsSection() {
   const notif = useSettings((s) => s.notif);
   const setNotif = useSettings((s) => s.setNotif);
+  // a stored payload from before this setting existed has no khatma block
+  const khatma = notif.khatma ?? DEFAULT_KHATMA;
   const [status, setStatus] = useState<NotifResult | ''>('');
   const native = isNative();
   const sync = useSyncExternalStore(subscribeSyncStatus, getSyncStatusSnapshot);
@@ -63,14 +68,26 @@ export function NotificationsSection() {
   };
 
   const row = (label: string, on: boolean, onChange: (v: boolean) => void) => (
-    <li className="flex items-center justify-between px-3 py-2">
-      <span className="text-[13px]">{label}</span>
-      <input
-        type="checkbox"
-        checked={on}
-        onChange={(e) => onChange(e.target.checked)}
-        className="h-5 w-5 accent-[var(--color-accent,#0f766e)]"
-      />
+    <li>
+      <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 px-3">
+        <span className="text-[13px]">{label}</span>
+        <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
+          <input
+            type="checkbox"
+            checked={on}
+            onChange={(e) => onChange(e.target.checked)}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-full bg-line transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
+          />
+          <span
+            aria-hidden
+            className="absolute start-[2px] h-5 w-5 rounded-full bg-white shadow transition-all peer-checked:start-[22px]"
+          />
+        </span>
+      </label>
     </li>
   );
 
@@ -86,8 +103,36 @@ export function NotificationsSection() {
         <ul className="divide-y divide-line rounded-[12px] border border-line">
           {row('تفعيل إشعارات الصلاة والأذكار', notif.enabled, toggleAll)}
           {row('صوت الأذان (نصر الدين طوبار)', notif.adhanSound, (v) => setNotif({ adhanSound: v }))}
-          {row('أذكار الصباح والمساء', notif.adhkar, (v) => setNotif({ adhkar: v }))}
+          {row('تذكيرات الأذكار', notif.adhkar, (v) => {
+            setNotif({ adhkar: v });
+            void resync();
+          })}
+          {row('تذكير ورد الختمة', khatma.enabled, (v) => {
+            setNotif({ khatma: { ...khatma, enabled: v } });
+            void resync();
+          })}
+          {khatma.enabled && (
+            <li className="flex min-h-[44px] items-center justify-between gap-3 px-3">
+              <span className="text-[13px]">وقت التذكير</span>
+              <input
+                type="time"
+                aria-label="وقت تذكير ورد الختمة"
+                value={khatma.time}
+                onChange={(e) => {
+                  setNotif({ khatma: { ...khatma, time: e.target.value } });
+                  void resync();
+                }}
+                className="rounded-[10px] border border-line bg-card px-2 py-1.5 text-[13px]"
+              />
+            </li>
+          )}
         </ul>
+        {notif.adhkar && (
+          <div className="space-y-2">
+            <p className="text-[12px] text-muted">كل قسم من الأذكار بتذكيره لوحده:</p>
+            <DhikrRemindersSection />
+          </div>
+        )}
         <ul className="divide-y divide-line rounded-[12px] border border-line">
           {KEYS.map((k) =>
             row(PRAYER_LABELS[k], notif.prayers[k], (v) =>
@@ -95,6 +140,7 @@ export function NotificationsSection() {
             ),
           )}
         </ul>
+        <PrePrayerFastingSection />
         {status === 'denied' && (
           <p className="text-[12px] text-danger">الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الموبايل.</p>
         )}
@@ -145,6 +191,7 @@ export function NotificationsSection() {
             {testMsg && <p className="text-[11.5px] text-muted">{testMsg}</p>}
           </div>
         )}
+        {native && <PrayerWidgetCard />}
         {native && (
           <div className="space-y-1 text-[11px] leading-relaxed text-muted">
             <p>لو الإشعارات ما وصلتش على موبايل شاومي (Redmi) جرّب الخطوات دي (الأسماء ممكن تختلف حسب إصدار MIUI/HyperOS):</p>
@@ -162,11 +209,4 @@ export function NotificationsSection() {
   );
 }
 
-export async function resync(): Promise<number> {
-  const s = useSettings.getState();
-  return syncNotifications(
-    s.city,
-    { method: s.method, madhab: s.madhab, adjustments: s.adjustments },
-    s.notif,
-  );
-}
+export { resync };

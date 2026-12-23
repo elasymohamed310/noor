@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { toArabicDigits } from '../../lib/format';
 import { useSettings } from '../../app/store';
+import { ayahFromHash } from '../../lib/links';
 import { useQuran } from './useQuran';
 import { TafsirSheet } from '../tafsir/TafsirSheet';
 import { AyahMenu } from './AyahMenu';
@@ -47,9 +48,9 @@ export function SurahPage() {
   }, [audio.ayah]);
 
   useEffect(() => {
-    const m = /^#a(\d+)$/.exec(hash);
-    if (!m || !data) return;
-    const node = ayahRefs.current[Number(m[1]) - 1];
+    const ayah = ayahFromHash(hash);
+    if (ayah === null || !data) return;
+    const node = ayahRefs.current[ayah - 1];
     if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center' });
   }, [hash, data]);
 
@@ -103,7 +104,7 @@ export function SurahPage() {
           <Link
             to="/quran"
             aria-label="رجوع"
-            className="grid h-9 w-9 place-items-center rounded-[12px] border border-line bg-card"
+            className="grid h-11 w-11 place-items-center rounded-[12px] border border-line bg-card"
           >
             <Icon name="back" size={18} />
           </Link>
@@ -119,7 +120,7 @@ export function SurahPage() {
             type="button"
             onClick={() => setFontPx(Math.max(20, fontPx - 2))}
             aria-label="تصغير الخط"
-            className="grid h-8 w-8 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
+            className="grid h-11 w-11 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
           >
             أ−
           </button>
@@ -127,7 +128,7 @@ export function SurahPage() {
             type="button"
             onClick={() => setFontPx(Math.min(44, fontPx + 2))}
             aria-label="تكبير الخط"
-            className="grid h-8 w-8 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
+            className="grid h-11 w-11 place-items-center rounded-[10px] border border-line bg-card text-[13px]"
           >
             أ+
           </button>
@@ -193,7 +194,7 @@ export function SurahPage() {
           <button
             type="button"
             onClick={() => audio.playFrom(audio.ayah ?? 1)}
-            className="flex items-center gap-1 text-[11.5px] text-accent"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-md)] border border-line px-2.5 text-[12px] text-accent"
           >
             <Icon name="play" size={14} />
             اسمع
@@ -202,16 +203,24 @@ export function SurahPage() {
             <button
               type="button"
               onClick={download.cancel}
-              className="num text-[11.5px] text-muted"
+              className="num inline-flex min-h-[44px] items-center px-1.5 text-[11.5px] text-muted"
             >
               {toArabicDigits(download.progress.done)}/{toArabicDigits(download.progress.total)} · وقّف
             </button>
           ) : download.isDownloaded ? (
-            <button type="button" onClick={download.remove} className="text-[11.5px] text-accent">
+            <button
+              type="button"
+              onClick={download.remove}
+              className="inline-flex min-h-[44px] items-center px-1.5 text-[11.5px] text-accent"
+            >
               محمّلة ✓
             </button>
           ) : (
-            <button type="button" onClick={download.download} className="text-[11.5px] text-muted">
+            <button
+              type="button"
+              onClick={download.download}
+              className="inline-flex min-h-[44px] items-center px-1.5 text-[11.5px] text-muted"
+            >
               حمّل السورة
             </button>
           )}
@@ -221,10 +230,11 @@ export function SurahPage() {
               setLastRead({
                 surah: current.n,
                 ayah: lastRead?.surah === current.n ? lastRead.ayah : 1,
+                name: current.name,
               })
             }
             aria-label="علّم موضعي"
-            className="text-accent"
+            className="grid h-11 w-11 place-items-center rounded-[var(--radius-md)] border border-line text-accent"
           >
             <Icon name="bookmark" size={14} />
           </button>

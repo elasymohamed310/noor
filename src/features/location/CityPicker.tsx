@@ -32,16 +32,21 @@ async function searchCities(query: string): Promise<City[]> {
 async function reverseGeocode(lat: number, lng: number): Promise<string> {
   const url =
     `https://nominatim.openstreetmap.org/reverse?format=json&accept-language=ar&lat=${lat}&lon=${lng}`;
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
-  if (!res.ok) return 'موقعي';
-  const hit = (await res.json()) as NominatimHit;
-  return (
-    hit.address?.city ??
-    hit.address?.town ??
-    hit.address?.village ??
-    hit.display_name?.split(',')[0]?.trim() ??
-    'موقعي'
-  );
+  try {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) return 'موقعي';
+    const hit = (await res.json()) as NominatimHit;
+    return (
+      hit.address?.city ??
+      hit.address?.town ??
+      hit.address?.village ??
+      hit.display_name?.split(',')[0]?.trim() ??
+      'موقعي'
+    );
+  } catch {
+    // no internet: the coordinates are what the prayer times need, the name is only a label
+    return 'موقعي';
+  }
 }
 
 export function CityPicker({ onClose }: { onClose: () => void }) {
@@ -159,6 +164,11 @@ export function CityPicker({ onClose }: { onClose: () => void }) {
             className="w-full bg-transparent text-[14px] outline-none placeholder:text-muted"
           />
         </label>
+
+        <p className="mt-1.5 px-1 text-[10.5px] leading-relaxed text-muted">
+          البحث بيتبعت لخدمة OpenStreetMap (nominatim.openstreetmap.org) عشان يجيب اسم المكان. المواقيت نفسها
+          بتتحسب على جهازك.
+        </p>
 
         <p className="mb-1 mt-3 px-1 text-[11.5px] text-muted">
           {query.trim() ? 'نتايج البحث' : 'مدن مصر'}

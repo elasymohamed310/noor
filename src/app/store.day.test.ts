@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { streak } from '../features/khatma/KhatmaPage';
+import { streak } from '../lib/khatma';
 import { todayKey, useSettings } from './store';
 
 const ORIGINAL_TZ = process.env.TZ;

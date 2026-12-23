@@ -58,14 +58,22 @@ export function isKnownMissing(edition: TafsirEdition, surah: number, ayah: numb
   return KNOWN_MISSING[edition].includes(`${surah}:${ayah}`);
 }
 
-/** The entry for an ayah, or the nearest earlier entry that the source covers. */
+/** The entry for an ayah, or the nearest earlier entry that the source covers.
+ *  `throughAyah` is the last ayah that entry covers, so the sheet can name the
+ *  range instead of passing a neighbour's tafsir off as this ayah's. */
 export function entryFor(map: TafsirEntryMap | null, ayah: number, known?: { missing: boolean }) {
   if (!map || known?.missing) return null;
-  if (map[ayah]) return { text: map[ayah], exact: true, sourceAyah: ayah };
-  const earlier = Object.keys(map)
+  if (map[ayah]) return { text: map[ayah], exact: true, sourceAyah: ayah, throughAyah: undefined as number | undefined };
+  const keys = Object.keys(map)
     .map(Number)
-    .filter((k) => k < ayah)
-    .sort((a, b) => b - a)[0];
+    .sort((a, b) => a - b);
+  const earlier = keys.filter((k) => k < ayah).pop();
   if (earlier === undefined) return null;
-  return { text: map[earlier], exact: false, sourceAyah: earlier };
+  const next = keys.find((k) => k > earlier);
+  return {
+    text: map[earlier],
+    exact: false,
+    sourceAyah: earlier,
+    throughAyah: next === undefined ? undefined : next - 1,
+  };
 }

@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { DATA_CACHE, SW_AUDIO_CACHE } from './src/lib/cacheNames';
 
 export default defineConfig({
   plugins: [
@@ -34,14 +35,22 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        globPatterns: [
+          '**/*.{js,css,html,png,svg,woff2}',
+          // core data only (not the 22 MB of tafsir, not the 1.6 MB mushaf layout): so the Quran
+          // and adhkar open offline on the first visit, and the mushaf loads on demand
+          'data/{quran,pages,adhkar,cities,manifest}.json',
+          // the adhan is a notification sound in the native app and the only audio the web
+          // app needs offline: 1.8 MB, worth having from the first visit
+          'audio/adhan-tobar.mp3',
+        ],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
         runtimeCaching: [
           {
             urlPattern: /\/data\/.*\.json$/,
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'noor-data' },
+            options: { cacheName: DATA_CACHE },
           },
           {
             urlPattern: /\/audio\/.*\.mp3$/,
@@ -52,7 +61,7 @@ export default defineConfig({
             urlPattern: /everyayah\.com/,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'noor-audio-v1',
+              cacheName: SW_AUDIO_CACHE,
               expiration: { maxEntries: 7000, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },

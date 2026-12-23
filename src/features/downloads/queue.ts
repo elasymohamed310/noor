@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { surahAudioUrls } from '../../lib/reciters';
 import { cacheAudio, cachedCount, deleteAudio } from '../../lib/audioCache';
 import { withRetry } from '../../lib/retry';
+import { reconcileDownloaded } from '../../lib/downloaded';
 import { useSettings } from '../../app/store';
 import { loadQuran } from '../quran/useQuran';
 
@@ -127,13 +128,17 @@ export const useDownloadQueue = create<QueueState>((set, get) => ({
 
   /** Re-check the browser cache so the list matches what is really stored. */
   refresh: async () => {
-    const { reciter, markDownloaded, clearDownloaded } = useSettings.getState();
+    const { reciter, downloaded, setDownloaded } = useSettings.getState();
     const data = await loadQuran();
+    const cached: Record<string, number> = {};
+    const marks = { ...downloaded };
     for (const s of data.surahs) {
-      const urls = surahAudioUrls(reciter, s.n, s.ayahs.length);
-      const have = await cachedCount(urls);
-      if (have === urls.length) markDownloaded(`${reciter}:${s.n}`, have);
-      else clearDownloaded(`${reciter}:${s.n}`);
+      const key = `${reciter}:${s.n}`;
+      const have = await cachedCount(surahAudioUrls(reciter, s.n, s.ayahs.length));
+      cached[key] = have;
+      if (have === s.ayahs.length) marks[key] = have;
     }
+    // A mark survives only while every ayah is still cached (A8).
+    setDownloaded(reconcileDownloaded(marks, cached).marks);
   },
 }));

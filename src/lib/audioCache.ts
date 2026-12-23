@@ -1,4 +1,6 @@
-const CACHE_NAME = 'noor-audio-v1';
+import { USER_AUDIO_CACHE } from './cacheNames';
+
+const CACHE_NAME = USER_AUDIO_CACHE;
 
 export const audioCacheSupported = () => typeof caches !== 'undefined';
 

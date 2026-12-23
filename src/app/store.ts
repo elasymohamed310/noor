@@ -4,6 +4,7 @@ import type { City, PrayerKey, ThemeMode } from '../types';
 import { DEFAULT_RECITER } from '../lib/reciters';
 import { DEFAULT_NOTIF, type NotifSettings } from '../lib/notifications';
 import { dateKey } from '../lib/dayKey';
+import { STORE_KEY, STORE_VERSION, migrateState } from '../lib/migrate';
 
 type Adjustments = Record<PrayerKey, number>;
 
@@ -39,6 +40,9 @@ export interface Khatma {
 
 interface SettingsState {
   mushafPage: number;
+  /** true once the first-run screen is finished or skipped */
+  onboarded: boolean;
+  setOnboarded: (done: boolean) => void;
   notif: NotifSettings;
   setNotif: (patch: Partial<NotifSettings>) => void;
   khatma: Khatma | null;
@@ -46,20 +50,24 @@ interface SettingsState {
   startKhatma: (targetDays: number) => void;
   setKhatmaDays: (targetDays: number) => void;
   markPageRead: (page: number) => void;
+  markPagesRead: (pages: number[]) => void;
   unmarkPageRead: (page: number) => void;
   finishKhatma: () => void;
   stopKhatma: () => void;
   theme: ThemeMode;
   city: City;
   fontPx: number;
+  mushafFontPx: number;
   method: string;
   madhab: 'shafi' | 'hanafi';
   hijriOffset: number;
   adjustments: Adjustments;
-  lastRead: { surah: number; ayah: number } | null;
+  lastRead: { surah: number; ayah: number; name?: string } | null;
   bookmarks: { surah: number; ayah: number; at: number }[];
   adhkarDay: string;
   adhkarProgress: Record<string, number>;
+  adhkarRulings: boolean;
+  setAdhkarRulings: (on: boolean) => void;
   favorites: string[];
   custom: CustomDhikr[];
   tasbih: TasbihState;
@@ -70,12 +78,13 @@ interface SettingsState {
   toggleTheme: () => void;
   setCity: (city: City) => void;
   setFontPx: (px: number) => void;
+  setMushafFontPx: (px: number) => void;
   setMethod: (method: string) => void;
   setMadhab: (madhab: 'shafi' | 'hanafi') => void;
   setHijriOffset: (offset: number) => void;
   setAdjustment: (key: PrayerKey, minutes: number) => void;
   resetAdjustments: () => void;
-  setLastRead: (pos: { surah: number; ayah: number } | null) => void;
+  setLastRead: (pos: { surah: number; ayah: number; name?: string } | null) => void;
   toggleBookmark: (pos: { surah: number; ayah: number }) => void;
   countDhikr: (id: string) => void;
   resetDhikr: (id: string) => void;
@@ -89,6 +98,8 @@ interface SettingsState {
   setRepeat: (repeat: number) => void;
   markDownloaded: (key: string, ayahs: number) => void;
   clearDownloaded: (key: string) => void;
+  setDownloaded: (downloaded: Record<string, number>) => void;
+  restore: (state: Record<string, unknown>) => void;
 }
 
 export const DEFAULT_CITY: City = { name: 'القاهرة', lat: 30.0444, lng: 31.2357 };
@@ -96,31 +107,46 @@ export const DEFAULT_CITY: City = { name: 'القاهرة', lat: 30.0444, lng: 3
 /** Local calendar day, "YYYY-MM-DD". Optional date makes it testable. */
 export const todayKey = (date?: Date) => dateKey(date);
 
+/**
+ * Every persisted field with its default, in one place: the store starts from
+ * it, and migrateState() fills anything an old backup does not mention.
+ */
+export const DATA_DEFAULTS = {
+  theme: 'auto' as ThemeMode,
+  /** a fresh install starts on the three optional welcome steps */
+  onboarded: false,
+  city: DEFAULT_CITY,
+  fontPx: 26,
+  mushafFontPx: 21,
+  method: 'egyptian',
+  madhab: 'shafi' as 'shafi' | 'hanafi',
+  hijriOffset: 0,
+  adjustments: NO_ADJUSTMENTS,
+  lastRead: null as { surah: number; ayah: number; name?: string } | null,
+  bookmarks: [] as { surah: number; ayah: number; at: number }[],
+  adhkarDay: todayKey(),
+  adhkarProgress: {} as Record<string, number>,
+  /** Show the short hadith status line under each unresolved dhikr. On by default. */
+  adhkarRulings: true,
+  favorites: [] as string[],
+  custom: [] as CustomDhikr[],
+  tasbih: { count: 0, total: 0, target: 33, day: todayKey() } as TasbihState,
+  reciter: DEFAULT_RECITER,
+  repeat: 1,
+  downloaded: {} as Record<string, number>,
+  mushafPage: 1,
+  notif: DEFAULT_NOTIF,
+  khatma: null as Khatma | null,
+};
+
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
-      theme: 'auto',
-      city: DEFAULT_CITY,
-      fontPx: 26,
-      method: 'egyptian',
-      madhab: 'shafi',
-      hijriOffset: 0,
-      adjustments: NO_ADJUSTMENTS,
-      lastRead: null,
-      bookmarks: [],
-      adhkarDay: todayKey(),
-      adhkarProgress: {},
-      favorites: [],
-      custom: [],
-      tasbih: { count: 0, total: 0, target: 33, day: todayKey() },
-      reciter: DEFAULT_RECITER,
-      repeat: 1,
-      downloaded: {},
-      mushafPage: 1,
-      notif: DEFAULT_NOTIF,
+      ...DATA_DEFAULTS,
       setNotif: (patch) => set((state) => ({ notif: { ...state.notif, ...patch } })),
-      khatma: null,
+      setAdhkarRulings: (adhkarRulings) => set({ adhkarRulings }),
       setMushafPage: (mushafPage) => set({ mushafPage }),
+      setOnboarded: (onboarded) => set({ onboarded }),
       startKhatma: (targetDays) =>
         set({ khatma: { startedAt: todayKey(), targetDays, read: [], log: {}, completed: 0 } }),
       setKhatmaDays: (targetDays) =>
@@ -132,6 +158,22 @@ export const useSettings = create<SettingsState>()(
           const day = todayKey();
           return {
             khatma: { ...k, read: [...k.read, page], log: { ...k.log, [day]: (k.log[day] ?? 0) + 1 } },
+          };
+        }),
+      markPagesRead: (pages) =>
+        set((state) => {
+          const k = state.khatma;
+          if (!k) return {};
+          const done = new Set(k.read);
+          const added = pages.filter((p) => !done.has(p));
+          if (!added.length) return {};
+          const day = todayKey();
+          return {
+            khatma: {
+              ...k,
+              read: [...k.read, ...added],
+              log: { ...k.log, [day]: (k.log[day] ?? 0) + added.length },
+            },
           };
         }),
       unmarkPageRead: (page) =>
@@ -166,6 +208,7 @@ export const useSettings = create<SettingsState>()(
       },
       setCity: (city) => set({ city }),
       setFontPx: (fontPx) => set({ fontPx }),
+      setMushafFontPx: (mushafFontPx) => set({ mushafFontPx }),
       setMethod: (method) => set({ method }),
       setMadhab: (madhab) => set({ madhab }),
       setHijriOffset: (hijriOffset) => set({ hijriOffset }),
@@ -228,7 +271,26 @@ export const useSettings = create<SettingsState>()(
           delete next[key];
           return { downloaded: next };
         }),
+      setDownloaded: (downloaded) => set({ downloaded }),
+      /** Replaces the stored fields with a migrated backup (see lib/backup.ts). */
+      restore: (state) => set(state as Partial<SettingsState>),
     }),
-    { name: 'noor-settings', version: 4 },
+    {
+      name: STORE_KEY,
+      version: STORE_VERSION,
+      // 4 -> 5: lastRead may carry the surah name. Older payloads are completed
+      // from the defaults rather than reset.
+      migrate: (persisted, version) => {
+        const out = migrateState(
+          persisted as Record<string, unknown>,
+          version,
+          DATA_DEFAULTS as unknown as Record<string, unknown>,
+        );
+        // an install that already chose a city is not a first run: don't show the welcome steps again
+        const before = persisted as Record<string, unknown> | undefined;
+        if (before && !('onboarded' in before) && before.city) out.onboarded = true;
+        return out;
+      },
+    },
   ),
 );

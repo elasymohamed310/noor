@@ -57,3 +57,13 @@ Branch `fix/phase-3-notifications`, based on `fix/phase-1-ci-local-time` (fc345e
 
 ## Rollback
 Delete the branch (not merged). After a merge: `git revert` the phase commit. Stored settings are unchanged, so no data migration is needed; the extra localStorage key `noor-notif-status` can be ignored.
+
+
+## The adhan sound has to be in res/raw (added 2026-12-07)
+
+Capacitor resolves the channel's `sound: 'adhan_tobar.mp3'` against `android/app/src/main/res/raw`,
+not against the web assets. A build that only copies the mp3 into `assets/public` produces a
+notification with the system's default tone, and nothing in the UI shows the difference.
+`scripts/android-raw.mjs` copies `public/audio/adhan-tobar.mp3` to
+`android/app/src/main/res/raw/adhan_tobar.mp3`; run it after `npx cap sync android` and before
+gradle, and check the APK with `unzip -l app-release.apk | grep res/raw`.

@@ -1,20 +1,33 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, SectionTitle } from '../../components/ui/Card';
-import { Icon } from '../../components/ui/Icon';
+import { ChoiceGroup, FieldLabel, Stepper, Switch } from '../../components/ui/Choice';
 import { toArabicDigits } from '../../lib/format';
 import { METHODS, PRAYER_LABELS, PRAYER_ORDER } from '../../lib/prayer';
-import { useSettings } from '../../app/store';
+import { DATA_DEFAULTS, todayKey, useSettings } from '../../app/store';
 import { RECITERS } from '../../lib/reciters';
 import { NotificationsSection } from './NotificationsSection';
 import { CityPicker } from '../location/CityPicker';
+import { applyBackup, buildBackup, readBackup } from '../../lib/backup';
+import { PrivacySection } from './PrivacySection';
 import type { ThemeMode } from '../../types';
+
+const MADHAB_OPTIONS: { id: 'shafi' | 'hanafi'; label: string }[] = [
+  { id: 'shafi', label: 'الجمهور (شافعي)' },
+  { id: 'hanafi', label: 'الحنفي' },
+];
+
+const HIJRI_OPTIONS: { id: number; label: string }[] = [
+  { id: -1, label: '−١ يوم' },
+  { id: 0, label: 'مطابق' },
+  { id: 1, label: '+١ يوم' },
+];
 
 const REPEAT_LABELS: Record<number, string> = {
   1: 'مرة',
   2: 'مرتين',
   3: '٣ مرات',
-  5: 'خمس مرات',
+  5: '٥ مرات',
 };
 
 const THEMES: { id: ThemeMode; label: string }[] = [
@@ -43,8 +56,41 @@ export function SettingsPage() {
     repeat,
     setReciter,
     setRepeat,
+    adhkarRulings,
+    setAdhkarRulings,
   } = useSettings();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [backupNote, setBackupNote] = useState('');
+
+  const exportBackup = () => {
+    const live = useSettings.getState() as unknown as Record<string, unknown>;
+    const data: Record<string, unknown> = {};
+    for (const key of Object.keys(DATA_DEFAULTS)) data[key] = live[key];
+    const text = buildBackup(data);
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `noor-backup-${todayKey()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setBackupNote('اتصدّرت نسخة، احفظ الملف في مكان آمن');
+  };
+
+  const importBackup = async (file: File) => {
+    const read = readBackup(await file.text());
+    if (!read.ok) {
+      setBackupNote(`مش عارف أقرا الملف: ${read.error}`);
+      return;
+    }
+    const live = useSettings.getState() as unknown as Record<string, unknown>;
+    const current: Record<string, unknown> = {};
+    for (const key of Object.keys(DATA_DEFAULTS)) current[key] = live[key];
+    // Anything the file has wins; anything it does not mention keeps its value.
+    useSettings.getState().restore(applyBackup(read, current));
+    setBackupNote('تم استرجاع النسخة');
+  };
+
 
   return (
     <div className="fade-up space-y-3">
@@ -81,11 +127,11 @@ export function SettingsPage() {
         <SectionTitle>المواقيت</SectionTitle>
         <Card className="space-y-3">
           <label className="block">
-            <span className="mb-1 block text-[12.5px] text-muted">طريقة الحساب</span>
+            <FieldLabel>طريقة الحساب</FieldLabel>
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className="w-full rounded-[12px] border border-line bg-bg px-3 py-2.5 text-[13.5px]"
+              className="min-h-[44px] w-full rounded-[var(--radius-md)] border border-line bg-bg px-3 py-2.5 text-[13.5px]"
             >
               {METHODS.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -95,64 +141,38 @@ export function SettingsPage() {
             </select>
           </label>
 
-          <div>
-            <span className="mb-1 block text-[12.5px] text-muted">مذهب وقت العصر</span>
-            <div className="grid grid-cols-2 gap-2">
-              {(
-                [
-                  { id: 'shafi', label: 'الجمهور (شافعي)' },
-                  { id: 'hanafi', label: 'الحنفي' },
-                ] as const
-              ).map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => setMadhab(option.id)}
-                  className={
-                    'rounded-[12px] border px-3 py-2 text-[12.5px] ' +
-                    (madhab === option.id
-                      ? 'border-accent bg-accent-soft font-semibold text-accent'
-                      : 'border-line text-muted')
-                  }
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ChoiceGroup
+            label="مذهب وقت العصر"
+            columns={2}
+            value={madhab}
+            options={MADHAB_OPTIONS}
+            onChange={setMadhab}
+          />
 
           <div>
             <div className="mb-1 flex items-center justify-between">
               <span className="text-[12.5px] text-muted">تعديل يدوي بالدقايق</span>
-              <button type="button" onClick={resetAdjustments} className="text-[11.5px] text-accent">
+              <button
+                type="button"
+                onClick={resetAdjustments}
+                className="inline-flex min-h-[44px] items-center px-1 text-[11.5px] text-accent"
+              >
                 صفّر الكل
               </button>
             </div>
             <ul className="divide-y divide-line rounded-[12px] border border-line">
               {PRAYER_ORDER.filter((key) => key !== 'sunrise').map((key) => (
-                <li key={key} className="flex items-center justify-between px-3 py-1.5">
+                <li key={key} className="flex min-h-[52px] items-center justify-between px-3 py-1">
                   <span className="text-[13px]">{PRAYER_LABELS[key]}</span>
-                  <span className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label={'أنقص ' + PRAYER_LABELS[key]}
-                      onClick={() => setAdjustment(key, Math.max(-30, adjustments[key] - 1))}
-                      className="grid h-7 w-7 place-items-center rounded-[9px] border border-line text-[15px] leading-none"
-                    >
-                      −
-                    </button>
-                    <span className="num w-8 text-center text-[12.5px]">
-                      {toArabicDigits(adjustments[key] > 0 ? `+${adjustments[key]}` : adjustments[key])}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={'زوّد ' + PRAYER_LABELS[key]}
-                      onClick={() => setAdjustment(key, Math.min(30, adjustments[key] + 1))}
-                      className="grid h-7 w-7 place-items-center rounded-[9px] border border-line text-[15px] leading-none"
-                    >
-                      +
-                    </button>
-                  </span>
+                  <Stepper
+                    label={PRAYER_LABELS[key]}
+                    value={adjustments[key]}
+                    min={-30}
+                    max={30}
+                    unit=" د"
+                    zeroLabel="مضبوط"
+                    onChange={(value) => setAdjustment(key, value)}
+                  />
                 </li>
               ))}
             </ul>
@@ -162,51 +182,41 @@ export function SettingsPage() {
 
       <div>
         <SectionTitle>التاريخ الهجري</SectionTitle>
-        <Card className="flex items-center justify-between">
+        <Card className="space-y-3">
           <div>
             <p className="text-[13px]">تعديل يوم الهجري</p>
             <p className="text-[11px] text-muted">التاريخ على تقويم أم القرى، ودار الإفتاء ممكن تختلف يوم. عدّل هنا لمطابقة إعلانها</p>
           </div>
-          <div className="flex items-center gap-2">
-            {[-1, 0, 1].map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setHijriOffset(value)}
-                className={
-                  'num grid h-8 w-8 place-items-center rounded-[10px] border text-[12.5px] ' +
-                  (hijriOffset === value
-                    ? 'border-accent bg-accent-soft font-semibold text-accent'
-                    : 'border-line text-muted')
-                }
-              >
-                {value === 0 ? '٠' : toArabicDigits(value > 0 ? `+${value}` : value)}
-              </button>
-            ))}
+          <ChoiceGroup
+            columns={3}
+            value={hijriOffset}
+            options={HIJRI_OPTIONS}
+            onChange={setHijriOffset}
+          />
+        </Card>
+      </div>
+
+      <div>
+        <SectionTitle>الأذكار</SectionTitle>
+        <Card className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[13px]">إظهار حكم الحديث جنب الذكر</p>
+            <p className="text-[11px] text-muted">
+              سطر قصير تحت كل ذكر من الأذكار اللي اتوثقت، ويتفتح على كلام العلماء بمراجعه
+            </p>
           </div>
+          <Switch
+            checked={adhkarRulings}
+            onChange={setAdhkarRulings}
+            label="إظهار حكم الحديث جنب الذكر"
+          />
         </Card>
       </div>
 
       <div>
         <SectionTitle>المظهر</SectionTitle>
         <Card className="space-y-3">
-          <div className="grid grid-cols-3 gap-2">
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTheme(t.id)}
-                className={
-                  'rounded-[12px] border px-3 py-2 text-[13px] ' +
-                  (theme === t.id
-                    ? 'border-accent bg-accent-soft font-semibold text-accent'
-                    : 'border-line text-muted')
-                }
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <ChoiceGroup columns={3} value={theme} options={THEMES} onChange={setTheme} />
           <div>
             <div className="mb-1 flex items-center justify-between text-[13px]">
               <span>حجم خط المصحف</span>
@@ -237,7 +247,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => setReciter(item.id)}
                   className={
-                    'flex w-full items-center justify-between rounded-[12px] border px-3 py-2 text-[13px] ' +
+                    'flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[12px] border px-3 py-2 text-[13px] ' +
                     (reciter === item.id
                       ? 'border-accent bg-accent-soft font-semibold text-accent'
                       : 'border-line text-ink')
@@ -259,7 +269,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => setRepeat(value)}
                   className={
-                    'num flex-1 rounded-[11px] border px-2 py-1.5 text-[12px] ' +
+                    'num min-h-[44px] flex-1 whitespace-nowrap rounded-[11px] border px-1.5 py-2 text-[12px] ' +
                     (repeat === value
                       ? 'border-accent bg-accent-soft font-semibold text-accent'
                       : 'border-line text-muted')
@@ -278,16 +288,70 @@ export function SettingsPage() {
       </div>
 
 <div>
+        <SectionTitle>النسخ الاحتياطي</SectionTitle>
+        <Card className="space-y-2 text-[12.5px] text-muted">
+          <p>
+            بياناتك كلها على الجهاز بس: الختمة، العلامات، المفضلة، تقدم الأذكار، وموضعك. صدّر نسخة
+            قبل ما تغيّر التليفون أو تمسح بيانات المتصفح.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={exportBackup}
+              className="min-h-[44px] flex-1 rounded-[12px] bg-accent px-3 py-3 text-[13px] font-semibold text-white"
+            >
+              صدّر نسخة
+            </button>
+            <label className="flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[12px] border border-line bg-bg px-3 py-3 text-center text-[13px]">
+              استورد نسخة
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) void importBackup(file);
+                }}
+              />
+            </label>
+          </div>
+          {backupNote && <p className="text-[11.5px] text-accent">{backupNote}</p>}
+        </Card>
+      </div>
+
+      <PrivacySection />
+
+      <div>
         <SectionTitle>عن التطبيق</SectionTitle>
   
-      <Card className="space-y-1 text-[12.5px] text-muted">
-          <p className="flex items-center gap-1.5">
-            <Icon name="clock" size={14} />
-            المواقيت بتوقيت جهازك، محسوبة لإحداثيات المدينة المختارة.
-          </p>
-          <p>القرآن بالرسم العثماني، المنتخب والميسر والوسيط، أذكار حصن المسلم، أذان نصر الدين طوبار.</p>
-          <p>الاستخدام شخصي. الحقوق لأصحابها.</p>
-        </Card>
+      <Card className="divide-y divide-line p-0 text-[12.5px] text-muted">
+        {(
+          [
+            ['المواقيت', 'بتوقيت جهازك، محسوبة لإحداثيات المدينة المختارة.'],
+            ['القرآن', 'بالرسم العثماني، المنتخب والميسر والوسيط.'],
+            [
+              'الأذكار',
+              'وأحكامها من كتاب «الأذكار» للنووي (حلية الأبرار)، وما ليس فيه من «عمل اليوم والليلة» للنسائي.',
+            ],
+            ['الأذان', 'بصوت نصر الدين طوبار.'],
+            [
+              'رسم المصحف',
+              'على ترتيب مصحف المدينة (QPC2)، والبيانات من Quran.com. الخط: Amiri Quran (رخصة SIL OFL 1.1).',
+            ],
+            [
+              'المدن',
+              'قائمة المدن وإحداثياتها من GeoNames (رخصة CC BY 4.0)، والأسماء العربية مراجَعة واحدة واحدة، والمواقيت بتتحسب على جهازك.',
+            ],
+            ['الحقوق', 'الاستخدام شخصي. الحقوق لأصحابها.'],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label} className="flex gap-3 px-4 py-3">
+            <span className="w-[74px] shrink-0 text-[12px] font-semibold text-ink">{label}</span>
+            <span className="leading-relaxed">{value}</span>
+          </div>
+        ))}
+      </Card>
       </div>
 
       {pickerOpen && <CityPicker onClose={() => setPickerOpen(false)} />}

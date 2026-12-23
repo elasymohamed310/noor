@@ -67,31 +67,60 @@ beforeEach(() => {
 
 describe('buildSchedule horizon', () => {
   it('plans 30 days with unique ids in range, all future, exact flag per kind', async () => {
-    const { buildSchedule, DAYS_AHEAD } = await load();
+    const { buildSchedule, DAYS_AHEAD, ID_STRIDE } = await load();
     expect(DAYS_AHEAD).toBe(30);
     const now = new Date('2026-11-28T10:00:00Z');
     const plan = buildSchedule(now, cairo, opts, on);
     expect(new Set(plan.map((n) => n.id)).size).toBe(plan.length);
-    expect(plan.every((n) => n.at > now && n.id > 0 && n.id < 300)).toBe(true);
+    expect(plan.every((n) => n.at > now && n.id > 0 && n.id < DAYS_AHEAD * ID_STRIDE)).toBe(true);
     expect(plan.filter((n) => n.exact).every((n) => n.title.startsWith('حان'))).toBe(true);
     expect(plan.filter((n) => !n.exact).every((n) => n.title.startsWith('أذكار'))).toBe(true);
   });
-  it('keeps 7 slots a day across the Cairo spring-forward and autumn-back dates', async () => {
-    const { buildSchedule } = await load();
+  it('keeps the 5 prayers and the 2 dhikr reminders every day across the Cairo clock changes', async () => {
+    const { buildSchedule, ID_STRIDE, DAYS_AHEAD } = await load();
+    const { DHIKR_DAYS_AHEAD } = await import('./dhikrReminders');
     for (const start of ['2026-04-20T00:00:00Z', '2026-10-20T00:00:00Z']) {
       const plan = buildSchedule(new Date(start), cairo, opts, on);
       const perDay = new Map<number, number>();
-      plan.forEach((n) => perDay.set(Math.floor(n.id / 10), (perDay.get(Math.floor(n.id / 10)) ?? 0) + 1));
-      // every full future day has all 7 notifications (day 0 may be partly in the past)
-      for (let d = 1; d < 30; d++) expect(perDay.get(d)).toBe(7);
+      plan.forEach((n) => {
+        const day = Math.floor(n.id / ID_STRIDE);
+        perDay.set(day, (perDay.get(day) ?? 0) + 1);
+      });
+      // every full future day inside the dhikr window has all 7 (day 0 may be partly past)
+      for (let d = 1; d < DHIKR_DAYS_AHEAD; d++) expect(perDay.get(d)).toBe(7);
+      // past the dhikr window only the prayers remain
+      for (let d = DHIKR_DAYS_AHEAD; d < DAYS_AHEAD; d++) expect(perDay.get(d)).toBe(5);
     }
+  });
+
+  it('stays inside Android\'s per-app alarm budget even with every dhikr reminder on', async () => {
+    const { buildSchedule } = await load();
+    const { DEFAULT_DHIKR_REMINDERS, DHIKR_REMINDER_ORDER } = await import('./dhikrReminders');
+    const all: Record<string, { enabled: boolean; anchor: string; offset: number; time: string }> = {};
+    for (const id of DHIKR_REMINDER_ORDER) all[id] = { ...DEFAULT_DHIKR_REMINDERS[id], enabled: true };
+    const plan = buildSchedule(
+      new Date('2026-11-28T10:00:00Z'),
+      cairo,
+      opts,
+      { ...on, dhikrReminders: all, khatma: { enabled: true, time: '21:00' } } as never,
+    );
+    // Android keeps roughly 500 pending alarms per app; stay well under it
+    expect(plan.length).toBeLessThan(400);
   });
 });
 
 describe('diffPlan', () => {
   it('skips unchanged pending items, schedules new/changed, lists stale but not the test id', async () => {
     const { diffPlan, planSignature, TEST_NOTIFICATION_ID } = await load();
-    const mk = (id: number, t: number, exact = true) => ({ id, at: new Date(t), title: 't', body: 'b', channelId: 'c', exact });
+    const mk = (id: number, t: number, exact = true) => ({
+      id,
+      at: new Date(t),
+      title: 't',
+      body: 'b',
+      channelId: 'c',
+      exact,
+      dest: { dest: 'home' as const },
+    });
     const plan = [mk(1, 1000), mk(2, 2000), mk(3, 3000)];
     const sigs: Record<string, string> = { '1': planSignature(plan[0], true), '2': planSignature(mk(2, 1999), true) };
     const r = diffPlan(plan, new Set([1, 2, 9, TEST_NOTIFICATION_ID]), sigs, true);
@@ -100,7 +129,7 @@ describe('diffPlan', () => {
   });
   it('a change in exactness re-schedules the item', async () => {
     const { diffPlan, planSignature } = await load();
-    const n = { id: 1, at: new Date(1000), title: 't', body: 'b', channelId: 'c', exact: true };
+    const n = { id: 1, at: new Date(1000), title: 't', body: 'b', channelId: 'c', exact: true, dest: { dest: 'home' as const } };
     const r = diffPlan([n], new Set([1]), { '1': planSignature(n, false) }, true);
     expect(r.toSchedule).toHaveLength(1);
   });
@@ -176,6 +205,51 @@ describe('syncNotifications', () => {
     await Promise.all([a, b, c]);
     expect(state.maxInFlight).toBe(1);
     expect(state.calls.filter((x) => x === 'getPending')).toHaveLength(2); // first run + one collapsed follow-up
+  });
+});
+
+describe('deep links', () => {
+  it('hands every scheduled notification its destination in extra', async () => {
+    const { syncNotifications } = await load();
+    await syncNotifications(cairo, opts, on);
+    expect(state.scheduled.length).toBeGreaterThan(0);
+    expect(state.scheduled.every((n) => typeof n.extra === 'object' && typeof n.extra.dest === 'string')).toBe(true);
+    // a prayer opens the home screen, a dhikr reminder its own section
+    expect(state.scheduled.find((n) => n.title.startsWith('حان'))?.extra).toEqual({ dest: 'home' });
+    expect(state.scheduled.find((n) => n.title === 'أذكار الصباح')?.extra).toEqual({
+      dest: 'adhkar',
+      sectionIndex: 0,
+    });
+  });
+
+  it('re-schedules an item whose destination changed', async () => {
+    const { diffPlan, planSignature } = await load();
+    const base = { id: 21, at: new Date(1000), title: 't', body: 'b', channelId: 'c', exact: true };
+    const signatures = { '21': planSignature({ ...base, dest: { dest: 'home' } }, true) };
+    const r = diffPlan([{ ...base, dest: { dest: 'calendar' } }], new Set([21]), signatures, true);
+    expect(r.toSchedule).toHaveLength(1);
+    expect(r.staleIds).toEqual([]);
+  });
+
+  it('a changed hijri offset replaces the fasting reminders instead of adding a second set', async () => {
+    const { syncNotifications, buildSchedule, ID_STRIDE, FASTING_SLOT, DAYS_AHEAD } = await load();
+    const withFasting = {
+      ...on,
+      fasting: { whiteDays: true, weekdays: true, anchor: 'fajr' as const, offset: 30, time: '05:30' },
+    };
+    await syncNotifications(cairo, opts, withFasting, 0);
+    await syncNotifications(cairo, opts, withFasting, 1);
+    const expected = new Set(
+      buildSchedule(new Date(), cairo, opts, withFasting, DAYS_AHEAD, 1)
+        .filter((n) => n.id % ID_STRIDE === FASTING_SLOT.white)
+        .map((n) => n.id),
+    );
+    const pending = new Set(
+      state.pending.filter((p) => p.id % ID_STRIDE === FASTING_SLOT.white).map((p) => p.id),
+    );
+    expect([...pending].sort((a, b) => a - b)).toEqual([...expected].sort((a, b) => a - b));
+    // and nothing is pending twice
+    expect(new Set(state.pending.map((p) => p.id)).size).toBe(state.pending.length);
   });
 });
 

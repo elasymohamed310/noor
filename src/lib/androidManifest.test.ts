@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { addPermissions, LOCATION_PERMISSIONS } from '../../scripts/android-manifest.mjs';
+import {
+  addPermissions,
+  LOCATION_PERMISSIONS,
+  NOTIFICATION_PERMISSIONS,
+  setAllowBackup,
+} from '../../scripts/android-manifest.mjs';
 
 const sample = `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -29,7 +34,36 @@ describe('android manifest patch (TECH-06)', () => {
     expect(addPermissions(withCoarse, LOCATION_PERMISSIONS).added).toEqual([LOCATION_PERMISSIONS[1]]);
   });
 
+  it('adds the notification, exact-alarm, boot and vibrate permissions', () => {
+    const { xml, added } = addPermissions(sample, NOTIFICATION_PERMISSIONS);
+    expect(added).toEqual(NOTIFICATION_PERMISSIONS);
+    expect(xml).toContain('android.permission.POST_NOTIFICATIONS');
+    expect(xml).toContain('android.permission.SCHEDULE_EXACT_ALARM');
+    expect(addPermissions(xml, NOTIFICATION_PERMISSIONS).added).toEqual([]);
+  });
+
   it('throws on a manifest without </manifest>', () => {
     expect(() => addPermissions('<x/>', LOCATION_PERMISSIONS)).toThrow();
+  });
+});
+
+describe('allowBackup decision', () => {
+  it('turns the existing flag off', () => {
+    const withBackup = sample.replace('<application', '<application android:allowBackup="true"');
+    const { xml, changed } = setAllowBackup(withBackup, false);
+    expect(changed).toBe(true);
+    expect(xml).toContain('android:allowBackup="false"');
+    expect(xml).not.toContain('allowBackup="true"');
+  });
+
+  it('adds the flag when the application element has none', () => {
+    const { xml } = setAllowBackup(sample, false);
+    expect(xml).toContain('android:allowBackup="false"');
+    expect(xml).toContain('<application');
+  });
+
+  it('is idempotent', () => {
+    const once = setAllowBackup(sample, false).xml;
+    expect(setAllowBackup(once, false).changed).toBe(false);
   });
 });

@@ -1,46 +1,101 @@
 @import "tailwindcss";
 
+/* ---------- design tokens ----------
+   One source of truth: surfaces, ink, brand, shape, type, motion.
+   Every Tailwind colour used in the app maps to one of these (see @theme inline).
+   Light: warm paper, deep petrol green. Dark: deep green-black, same hierarchy,
+   not an inverted light theme. */
 :root {
-  --bg: #f6f7f4;
+  color-scheme: light;
+
+  /* surfaces */
+  --bg: #f4f5f1;
   --card: #ffffff;
-  --text: #15201c;
-  --muted: #6b7a73;
-  --line: #e4e8e3;
-  --accent: #0f766e;
-  --accent-deep: #0b5f58;
-  --accent-soft: #e6f2ef;
-  --gold: #b4894a;
-  --danger: #b91c1c;
-  --shadow-card: 0 1px 2px rgba(16, 32, 28, 0.06), 0 6px 18px rgba(16, 32, 28, 0.05);
+  --surface-2: #fafbf8;
+  --line: #e2e6e0;
+  --line-strong: #ccd4cc;
+
+  /* ink */
+  --text: #0f1a16;
+  --muted: #5a6961;
+
+  /* brand */
+  --accent: #0c6a5f;
+  --accent-deep: #084b43;
+  --accent-soft: #e5f0ed;
+  --hero-from: #0c6a5f;
+  --hero-to: #084b43;
+  --gold: #a17a3f;
+  --danger: #a83232;
+  --danger-soft: #f8ebea;
+
+  /* shape */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --shadow-1: 0 1px 2px rgba(15, 26, 22, 0.05), 0 1px 3px rgba(15, 26, 22, 0.04);
+  --shadow-2: 0 2px 6px rgba(15, 26, 22, 0.06), 0 12px 28px rgba(15, 26, 22, 0.07);
+  --shadow-card: var(--shadow-1);
+
+  /* type */
+  --text-xs: 11px;
+  --text-sm: 12.5px;
+  --text-base: 14.5px;
+  --text-md: 16px;
+  --text-lg: 19px;
+  --text-xl: 24px;
+
+  /* motion + touch */
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --tap: 44px;
 }
 
 [data-theme="dark"] {
-  --bg: #0e1512;
-  --card: #151f1b;
-  --text: #e8efea;
-  --muted: #93a39b;
+  color-scheme: dark;
+
+  --bg: #0c1210;
+  --card: #141d19;
+  --surface-2: #111a16;
   --line: #22302a;
-  --accent: #2dd4bf;
-  --accent-deep: #12433d;
-  --accent-soft: #12312c;
-  --gold: #d3a86a;
-  --danger: #f87171;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --line-strong: #2e3d36;
+
+  --text: #e9efec;
+  --muted: #9aa8a1;
+
+  --accent: #4ecbb8;
+  --accent-deep: #0e3f39;
+  --accent-soft: #14312c;
+  --hero-from: #0d5a52;
+  --hero-to: #093b36;
+  --gold: #cfa76d;
+  --danger: #f08585;
+  --danger-soft: #35201f;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.4), 0 14px 30px rgba(0, 0, 0, 0.45);
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-card: var(--card);
+  --color-surface-2: var(--surface-2);
   --color-ink: var(--text);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
   --color-accent-deep: var(--accent-deep);
   --color-accent-soft: var(--accent-soft);
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
   --color-gold: var(--gold);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --font-sans: "Noto Kufi Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-  --radius-card: 18px;
+  --radius-card: var(--radius-lg);
 }
 
 html,
@@ -51,20 +106,84 @@ body {
   color: var(--text);
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.7;
-  -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  /* a phone layout never scrolls sideways */
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
 }
 
 * {
   box-sizing: border-box;
+  min-width: 0;
+}
+
+/* Unlayered base rules beat every Tailwind utility, so colour is left to
+   preflight and the utilities: a plain `color: inherit` here silently killed
+   `text-white` on primary buttons. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
 }
 
 button {
-  font-family: inherit;
+  transition:
+    transform var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button:disabled,
+[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+a,
+button,
+input,
+select,
+textarea,
+summary,
+[tabindex] {
+  outline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* every tappable thing keeps a 44px target */
+.tap {
+  min-height: var(--tap);
+  min-width: var(--tap);
+}
+
+.safe-b {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
 }
 
 .num {
@@ -78,4 +197,163 @@ button {
 
 .fade-up {
   animation: fade-up 0.28s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ---------- mushaf page ---------- */
+@font-face {
+  font-family: 'Amiri Quran';
+  src: url('../assets/amiri-quran-arabic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.mushaf-sheet {
+  --mushaf-paper: #fffdf6;
+  --mushaf-ink: #1a1a17;
+  --mushaf-rule: #d8c8a2;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--mushaf-rule);
+  border-radius: 14px;
+  background: var(--mushaf-paper);
+  color: var(--mushaf-ink);
+  padding: 7px 11px 5px;
+  box-shadow: var(--shadow-card);
+}
+
+[data-theme='dark'] .mushaf-sheet {
+  --mushaf-paper: #121a16;
+  --mushaf-ink: #eaf1ec;
+  --mushaf-rule: #3b4b42;
+}
+
+.mushaf-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--mushaf-rule);
+  border-radius: 10px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.mushaf-sheet__head,
+.mushaf-sheet__foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 10.5px;
+  padding: 2px 6px;
+}
+
+.mushaf-sheet__foot {
+  justify-content: center;
+  padding-top: 3px;
+}
+
+.mushaf-sheet__ornament {
+  color: var(--gold);
+  font-size: 8px;
+}
+
+.mushaf-sheet__body {
+  position: relative;
+  padding: 1px 4px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mushaf-sheet__body::-webkit-scrollbar {
+  display: none;
+}
+
+.mline {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: calc(var(--mushaf-fs, 21px) * 1.92);
+  font-family: 'Amiri Quran', 'Noto Kufi Arabic', serif;
+  font-size: var(--mushaf-fs, 21px);
+  line-height: 1.92;
+  white-space: nowrap;
+}
+
+.mline--center {
+  justify-content: center;
+  gap: 0.22em;
+}
+
+.mword {
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ayah-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1em;
+  height: 1.1em;
+  margin-inline-start: 0.14em;
+  padding: 0 0.08em;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  color: var(--gold);
+  font-family: 'Noto Kufi Arabic', sans-serif;
+  font-size: 0.4em;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.mushaf-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--mushaf-fs, 21px) * 1.55);
+  margin: 1px 0;
+  border-top: 1px solid var(--mushaf-rule);
+  border-bottom: 1px solid var(--mushaf-rule);
+  color: var(--gold);
+  font-family: 'Noto Kufi Arabic', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.mushaf-page-number {
+  border: 1px solid var(--mushaf-rule);
+  border-radius: 999px;
+  padding: 0 9px;
+  color: var(--gold);
+  font-family: 'Amiri Quran', serif;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* In the dark theme the accent is a light teal, so a filled accent control needs
+   dark ink: white text on it falls under 3:1. */
+[data-theme='dark'] .bg-accent,
+[data-theme='dark'] .bg-accent\/90,
+[data-theme='dark'] .bg-accent .text-white,
+[data-theme='dark'] .bg-accent\/90 .text-white {
+  color: #04241f;
 }

@@ -18,6 +18,12 @@ const PATHS = {
   bookmark: 'M6 3h12v18l-6-4-6 4z',
   copy: 'M9 9h10v12H9zM5 15H3V3h12v2',
   close: 'M6 6l12 12M18 6 6 18',
+  trash: 'M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  check: 'm5 13 4 4 10-10',
+  refresh: 'M20 12a8 8 0 1 1-2.4-5.7M20 4.5V10h-5.5',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
 } as const;
 
 export type IconName = keyof typeof PATHS;
