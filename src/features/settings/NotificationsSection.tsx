@@ -2,6 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Card, SectionTitle } from '../../components/ui/Card';
 import { useSettings } from '../../app/store';
 import { PRAYER_LABELS } from '../../lib/prayer';
+import { DhikrRemindersSection, PrayerWidgetCard } from './DhikrRemindersSection';
+import { resync } from '../../lib/resync';
 import {
   DEFAULT_KHATMA,
   daysOfCoverage,
@@ -12,7 +14,6 @@ import {
   openExactAlarmSettings,
   sendTestNotification,
   subscribeSyncStatus,
-  syncNotifications,
   type ExactState,
   type NotifResult,
 } from '../../lib/notifications';
@@ -101,7 +102,10 @@ export function NotificationsSection() {
         <ul className="divide-y divide-line rounded-[12px] border border-line">
           {row('تفعيل إشعارات الصلاة والأذكار', notif.enabled, toggleAll)}
           {row('صوت الأذان (نصر الدين طوبار)', notif.adhanSound, (v) => setNotif({ adhanSound: v }))}
-          {row('أذكار الصباح والمساء', notif.adhkar, (v) => setNotif({ adhkar: v }))}
+          {row('تذكيرات الأذكار', notif.adhkar, (v) => {
+            setNotif({ adhkar: v });
+            void resync();
+          })}
           {row('تذكير ورد الختمة', khatma.enabled, (v) => {
             setNotif({ khatma: { ...khatma, enabled: v } });
             void resync();
@@ -122,6 +126,12 @@ export function NotificationsSection() {
             </li>
           )}
         </ul>
+        {notif.adhkar && (
+          <div className="space-y-2">
+            <p className="text-[12px] text-muted">كل قسم من الأذكار بتذكيره لوحده:</p>
+            <DhikrRemindersSection />
+          </div>
+        )}
         <ul className="divide-y divide-line rounded-[12px] border border-line">
           {KEYS.map((k) =>
             row(PRAYER_LABELS[k], notif.prayers[k], (v) =>
@@ -179,6 +189,7 @@ export function NotificationsSection() {
             {testMsg && <p className="text-[11.5px] text-muted">{testMsg}</p>}
           </div>
         )}
+        {native && <PrayerWidgetCard />}
         {native && (
           <div className="space-y-1 text-[11px] leading-relaxed text-muted">
             <p>لو الإشعارات ما وصلتش على موبايل شاومي (Redmi) جرّب الخطوات دي (الأسماء ممكن تختلف حسب إصدار MIUI/HyperOS):</p>
@@ -196,11 +207,4 @@ export function NotificationsSection() {
   );
 }
 
-export async function resync(): Promise<number> {
-  const s = useSettings.getState();
-  return syncNotifications(
-    s.city,
-    { method: s.method, madhab: s.madhab, adjustments: s.adjustments },
-    s.notif,
-  );
-}
+export { resync };

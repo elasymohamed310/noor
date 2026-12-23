@@ -6,6 +6,7 @@ import { HomePage } from './features/home/HomePage';
 import { QuranPage } from './features/quran/QuranPage';
 import { useSettings } from './app/store';
 import { resync } from './features/settings/NotificationsSection';
+import { pushPrayerWidget } from './lib/prayerWidget';
 import { FirstRun } from './features/onboarding/FirstRun';
 
 const MushafPage = lazy(() => import('./features/quran/MushafPage').then((m) => ({ default: m.MushafPage })));
@@ -44,16 +45,20 @@ function useNotificationSync() {
   const notif = useSettings((s) => s.notif);
   useEffect(() => {
     resync().catch(() => undefined);
+    // keep the home-screen widget fed with the same locally computed times
+    pushPrayerWidget(city, { method, madhab, adjustments }).catch(() => undefined);
   }, [city, method, madhab, adjustments, notif]);
   // Re-plan when the app comes back to the foreground (extends the 30-day window and picks up a
   // changed exact-alarm permission). Unchanged items are skipped inside the sync.
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === 'visible') resync().catch(() => undefined);
+      if (document.visibilityState !== 'visible') return;
+      resync().catch(() => undefined);
+      pushPrayerWidget(city, { method, madhab, adjustments }).catch(() => undefined);
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, []);
+  }, [city, method, madhab, adjustments]);
 }
 
 export default function App() {

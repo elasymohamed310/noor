@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { daySlots, nextPrayer } from './prayer';
 import { countdown, toArabicDigits } from './format';
-import { buildSchedule, DEFAULT_NOTIF } from './notifications';
+import { buildSchedule, DEFAULT_NOTIF, ID_STRIDE } from './notifications';
 import type { City } from '../types';
 
 type PrayerSlot = ReturnType<typeof daySlots>[number];
@@ -131,12 +131,12 @@ describe('the next-prayer card and the daily list read the same clock', () => {
   it('plans notifications on the same minutes the list shows', () => {
     const now = new Date(2026, 11, 7, 22, 11, 0);
     const plan = buildSchedule(now, cairo, {}, { ...DEFAULT_NOTIF, enabled: true, adhkar: false }, 3);
-    // Planned ids are day * 10 + slot, and slots already behind us are dropped,
+    // Planned ids are day * ID_STRIDE + slot, and slots already behind us are dropped,
     // so today's fajr (22:11 already) is absent and days 1 and 2 remain.
-    const fajr = plan.filter((item) => item.id % 10 === 1);
-    expect(fajr.map((item) => Math.floor(item.id / 10))).toEqual([1, 2]);
+    const fajr = plan.filter((item) => item.id % ID_STRIDE === 1);
+    expect(fajr.map((item) => Math.floor(item.id / ID_STRIDE))).toEqual([1, 2]);
     for (const item of fajr) {
-      const day = Math.floor(item.id / 10);
+      const day = Math.floor(item.id / ID_STRIDE);
       const fromList = pick(daySlots(noonOf(now, day), cairo, { rounding: 'none' }), 'fajr');
       expect(item.at.getTime(), `day ${day}`).toBe(fromList.at.getTime());
     }

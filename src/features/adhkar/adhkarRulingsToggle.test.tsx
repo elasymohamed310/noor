@@ -61,7 +61,7 @@ describe('adhkar status line preference', () => {
     expect(migrated.theme).toBe('dark');
     expect(migrated.fontPx).toBe(30);
     expect(migrated.favorites).toEqual(['a']);
-    expect(STORE_VERSION).toBe(6);
+    expect(STORE_VERSION).toBe(7);
   });
 
   it('does not turn the line back on for someone who turned it off', () => {

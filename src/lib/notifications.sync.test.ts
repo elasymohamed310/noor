@@ -67,24 +67,45 @@ beforeEach(() => {
 
 describe('buildSchedule horizon', () => {
   it('plans 30 days with unique ids in range, all future, exact flag per kind', async () => {
-    const { buildSchedule, DAYS_AHEAD } = await load();
+    const { buildSchedule, DAYS_AHEAD, ID_STRIDE } = await load();
     expect(DAYS_AHEAD).toBe(30);
     const now = new Date('2026-11-28T10:00:00Z');
     const plan = buildSchedule(now, cairo, opts, on);
     expect(new Set(plan.map((n) => n.id)).size).toBe(plan.length);
-    expect(plan.every((n) => n.at > now && n.id > 0 && n.id < 300)).toBe(true);
+    expect(plan.every((n) => n.at > now && n.id > 0 && n.id < DAYS_AHEAD * ID_STRIDE)).toBe(true);
     expect(plan.filter((n) => n.exact).every((n) => n.title.startsWith('حان'))).toBe(true);
     expect(plan.filter((n) => !n.exact).every((n) => n.title.startsWith('أذكار'))).toBe(true);
   });
-  it('keeps 7 slots a day across the Cairo spring-forward and autumn-back dates', async () => {
-    const { buildSchedule } = await load();
+  it('keeps the 5 prayers and the 2 dhikr reminders every day across the Cairo clock changes', async () => {
+    const { buildSchedule, ID_STRIDE, DAYS_AHEAD } = await load();
+    const { DHIKR_DAYS_AHEAD } = await import('./dhikrReminders');
     for (const start of ['2026-04-20T00:00:00Z', '2026-10-20T00:00:00Z']) {
       const plan = buildSchedule(new Date(start), cairo, opts, on);
       const perDay = new Map<number, number>();
-      plan.forEach((n) => perDay.set(Math.floor(n.id / 10), (perDay.get(Math.floor(n.id / 10)) ?? 0) + 1));
-      // every full future day has all 7 notifications (day 0 may be partly in the past)
-      for (let d = 1; d < 30; d++) expect(perDay.get(d)).toBe(7);
+      plan.forEach((n) => {
+        const day = Math.floor(n.id / ID_STRIDE);
+        perDay.set(day, (perDay.get(day) ?? 0) + 1);
+      });
+      // every full future day inside the dhikr window has all 7 (day 0 may be partly past)
+      for (let d = 1; d < DHIKR_DAYS_AHEAD; d++) expect(perDay.get(d)).toBe(7);
+      // past the dhikr window only the prayers remain
+      for (let d = DHIKR_DAYS_AHEAD; d < DAYS_AHEAD; d++) expect(perDay.get(d)).toBe(5);
     }
+  });
+
+  it('stays inside Android\'s per-app alarm budget even with every dhikr reminder on', async () => {
+    const { buildSchedule } = await load();
+    const { DEFAULT_DHIKR_REMINDERS, DHIKR_REMINDER_ORDER } = await import('./dhikrReminders');
+    const all: Record<string, { enabled: boolean; anchor: string; offset: number; time: string }> = {};
+    for (const id of DHIKR_REMINDER_ORDER) all[id] = { ...DEFAULT_DHIKR_REMINDERS[id], enabled: true };
+    const plan = buildSchedule(
+      new Date('2026-11-28T10:00:00Z'),
+      cairo,
+      opts,
+      { ...on, dhikrReminders: all, khatma: { enabled: true, time: '21:00' } } as never,
+    );
+    // Android keeps roughly 500 pending alarms per app; stay well under it
+    expect(plan.length).toBeLessThan(400);
   });
 });
 

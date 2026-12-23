@@ -3,8 +3,10 @@ export const STORE_KEY = 'noor-settings';
  * Bumped when the persisted shape changes. 4 -> 5 added the optional lastRead.name;
  * 5 -> 6 added adhkarRulings (the adhkar status line), defaulting to on for
  * every stored payload that predates it.
+ * 6 -> 7 added notif.dhikrReminders (one reminder per dhikr section); older
+ * payloads get the defaults, which keep the old morning/evening behaviour.
  */
-export const STORE_VERSION = 6;
+export const STORE_VERSION = 7;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

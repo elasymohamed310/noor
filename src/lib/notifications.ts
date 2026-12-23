@@ -1,5 +1,12 @@
 import { Capacitor } from '@capacitor/core';
 import { daySlots, PRAYER_LABELS, type PrayerOptions } from './prayer';
+import {
+  DEFAULT_DHIKR_REMINDERS,
+  DHIKR_DAYS_AHEAD,
+  DHIKR_REMINDERS,
+  DHIKR_REMINDER_ORDER,
+  type DhikrReminders,
+} from './dhikrReminders';
 import type { City, PrayerKey } from '../types';
 
 export interface NotifSettings {
@@ -7,7 +14,10 @@ export interface NotifSettings {
   prayers: Record<'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', boolean>;
   /** true = Tobar adhan as the sound, false = normal short notification sound */
   adhanSound: boolean;
+  /** master switch for every dhikr reminder below */
   adhkar: boolean;
+  /** one reminder per dhikr section; anything missing falls back to DEFAULT_DHIKR_REMINDERS */
+  dhikrReminders?: DhikrReminders;
   /** optional khatma wird reminder: off until the user turns it on and picks a time */
   khatma?: { enabled: boolean; time: string };
 }
@@ -19,6 +29,7 @@ export const DEFAULT_NOTIF: NotifSettings = {
   prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
   adhanSound: true,
   adhkar: true,
+  dhikrReminders: DEFAULT_DHIKR_REMINDERS,
   khatma: DEFAULT_KHATMA,
 };
 
@@ -28,6 +39,12 @@ export const CHANNEL_ADHKAR = 'noor-adhkar-v1';
 export const ADHAN_SOUND = 'adhan_tobar.mp3';
 /** Days planned ahead. 30 days x 7 slots = 210 alarms (Android's per-app alarm cap is higher; verify on device). */
 export const DAYS_AHEAD = 30;
+/**
+ * Ids are laid out per day: `day * ID_STRIDE` plus a slot inside the day.
+ * 1-5 the five prayers, 6 the khatma wird, 7-15 one per dhikr section,
+ * 16-20 the after-prayer reminder at each prayer.
+ */
+export const ID_STRIDE = 40;
 /** Id of the manual test notification; never planned, never cancelled by a re-plan. */
 export const TEST_NOTIFICATION_ID = 900001;
 
@@ -51,50 +68,64 @@ export function buildSchedule(
 ): PlannedNotification[] {
   if (!settings.enabled) return [];
   const out: PlannedNotification[] = [];
+  const reminders = settings.dhikrReminders ?? DEFAULT_DHIKR_REMINDERS;
   for (let d = 0; d < days; d++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12, 0, 0);
     // alarms fire at the exact computed second, not at the rounded-up display minute
     const slots = daySlots(date, city, { ...options, rounding: 'none' });
-    const at = (key: PrayerKey) => slots.find((s) => s.key === key)!.at;
-    const base = d * 10;
+    const slotAt = (key: PrayerKey) => slots.find((s) => s.key === key)!.at;
+    const base = d * ID_STRIDE;
     (['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const).forEach((key, i) => {
       if (!settings.prayers[key]) return;
       out.push({
         id: base + i + 1,
-        at: at(key),
+        at: slotAt(key),
         title: `حان الآن وقت صلاة ${PRAYER_LABELS[key]}`,
         body: city.name,
         channelId: settings.adhanSound ? CHANNEL_ADHAN : CHANNEL_PRAYER,
         exact: true,
       });
     });
-    if (settings.adhkar) {
-      out.push({
-        id: base + 6,
-        at: new Date(at('fajr').getTime() + 45 * 60000),
-        title: 'أذكار الصباح',
-        body: 'ابدأ يومك بذكر الله',
-        channelId: CHANNEL_ADHKAR,
-        exact: false,
-      });
-      out.push({
-        id: base + 7,
-        at: new Date(at('asr').getTime() + 30 * 60000),
-        title: 'أذكار المساء',
-        body: 'وقت أذكار المساء',
-        channelId: CHANNEL_ADHKAR,
-        exact: false,
+    // one reminder per dhikr section, each with its own switch, anchor and offset
+    if (settings.adhkar && d < DHIKR_DAYS_AHEAD) {
+      DHIKR_REMINDER_ORDER.forEach((id, index) => {
+        const reminder = reminders[id];
+        if (!reminder?.enabled) return;
+        const meta = DHIKR_REMINDERS[id];
+        const push = (at: Date, body = meta.body) =>
+          out.push({ id: base + 7 + index, at, title: meta.title, body, channelId: CHANNEL_ADHKAR, exact: false });
+
+        if (reminder.anchor === 'everyPrayer') {
+          (['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const).forEach((key, i) => {
+            out.push({
+              id: base + 16 + i,
+              at: new Date(slotAt(key).getTime() + reminder.offset * 60000),
+              title: meta.title,
+              body: `بعد صلاة ${PRAYER_LABELS[key]}`,
+              channelId: CHANNEL_ADHKAR,
+              exact: false,
+            });
+          });
+          return;
+        }
+        if (reminder.anchor === 'clock') {
+          const [h, m] = reminder.time.split(':').map(Number);
+          if (!Number.isFinite(h) || !Number.isFinite(m)) return;
+          push(new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m, 0, 0));
+          return;
+        }
+        push(new Date(slotAt(reminder.anchor).getTime() + reminder.offset * 60000));
       });
     }
     const khatma = settings.khatma ?? DEFAULT_KHATMA;
     const [kh, km] = khatma.time.split(':').map(Number);
     if (khatma.enabled && Number.isFinite(kh) && Number.isFinite(km)) {
       const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), kh, km, 0, 0);
-      // never land in the same minute as the morning/evening adhkar reminder
+      // never land in the same minute as another dhikr reminder
       const clash = out.some((n) => n.at.getTime() === at.getTime());
       if (!clash) {
         out.push({
-          id: base + 8,
+          id: base + 6,
           at,
           title: 'ورد الختمة',
           body: 'افتح الختمة واقرا ورد النهارده',
