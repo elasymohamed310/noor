@@ -5,6 +5,7 @@ import {
   DHIKR_DAYS_AHEAD,
   DHIKR_REMINDERS,
   DHIKR_REMINDER_ORDER,
+  normaliseDhikrReminders,
   type DhikrReminders,
 } from './dhikrReminders';
 import type { City, PrayerKey } from '../types';
@@ -68,7 +69,8 @@ export function buildSchedule(
 ): PlannedNotification[] {
   if (!settings.enabled) return [];
   const out: PlannedNotification[] = [];
-  const reminders = settings.dhikrReminders ?? DEFAULT_DHIKR_REMINDERS;
+  // a stored payload from before a section existed has no entry for it: fill it in
+  const reminders = normaliseDhikrReminders(settings.dhikrReminders ?? DEFAULT_DHIKR_REMINDERS);
   for (let d = 0; d < days; d++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12, 0, 0);
     // alarms fire at the exact computed second, not at the rounded-up display minute
