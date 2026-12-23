@@ -5,7 +5,7 @@ import { toBlob } from 'html-to-image';
 export interface SharePayload {
   text: string;
   reference?: string;
-  kind: 'ayah' | 'dhikr';
+  kind: 'ayah' | 'dhikr' | 'hadith';
 }
 
 const FILENAME = 'noor.png';
@@ -117,7 +117,7 @@ function ShareCard({
         >
           <span style={{ fontSize: 15, fontWeight: 700 }}>نور</span>
           <span style={{ fontSize: 10.5, opacity: 0.85 }}>
-            {payload.kind === 'ayah' ? 'من القرآن الكريم' : 'ذكر'}
+            {payload.kind === 'ayah' ? 'من القرآن الكريم' : payload.kind === 'hadith' ? 'حديث' : 'ذكر'}
           </span>
         </div>
 
