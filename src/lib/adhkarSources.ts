@@ -10,13 +10,15 @@
  * `page` is the printed page number of the edition named in `book`.
  */
 
-export type AdhkarBook = 'الأذكار' | 'النسائي';
+export type AdhkarBook = 'الأذكار' | 'النسائي' | 'صحيح مسلم' | 'سنن أبي داود';
 
 export interface AdhkarSource {
   /** the book the wording was read in */
   book: AdhkarBook;
-  /** printed page in that edition */
-  page: number;
+  /** printed page in that edition; absent for the hadith collections, which are cited by number */
+  page?: number;
+  /** hadith number in the collection named by `book`, in Arabic-Indic digits */
+  hadith?: string;
   /** the chapter it sits in */
   bab: string;
   /** where our wording differs from the printed one, or he names it without quoting it */
@@ -25,7 +27,7 @@ export interface AdhkarSource {
 
 export const ADHKAR_SOURCE_TITLE = 'أذكار الصباح والمساء — من كتاب «الأذكار» للإمام النووي';
 export const ADHKAR_SOURCE_SUBTITLE =
-  'الأذكار وأحكامها من «حلية الأبرار» للنووي، وما ليس فيه من «عمل اليوم والليلة» للنسائي';
+  'الأذكار وأحكامها من «حلية الأبرار» للنووي، وما ليس فيه من «عمل اليوم والليلة» للنسائي، وأذكار الصلاة من الصحيحين والسنن';
 
 const BY_WORKSHEET_ID: Record<string, AdhkarSource> = {
   '01-01': {
@@ -521,6 +523,61 @@ const BY_WORKSHEET_ID: Record<string, AdhkarSource> = {
     page: 302,
     bab: 'باب ما يقول إذا نزل المطر',
   },
+  // أذكار الصلاة (section 9): the wording was checked against the hadith text on
+  // sunnah.com for each of these, and the number below is the one on that page.
+  '09-01': {
+    book: 'سنن أبي داود',
+    hadith: '٨٧١',
+    bab: 'باب ما يقول الرجل في ركوعه وسجوده',
+    note: 'وعند مسلم ٧٧٢ بلفظ «سبحان ربي العظيم» في الركوع',
+  },
+  '09-02': {
+    book: 'صحيح مسلم',
+    hadith: '٤٨٤',
+    bab: 'باب ما يقال في الركوع والسجود',
+  },
+  '09-03': {
+    book: 'صحيح مسلم',
+    hadith: '٤٨٧',
+    bab: 'باب ما يقال في الركوع والسجود',
+  },
+  '09-04': {
+    book: 'صحيح مسلم',
+    hadith: '٧٧١',
+    bab: 'باب الدعاء في صلاة الليل وقيامه',
+    note: 'من حديث علي رضي الله عنه في التهجد، وهو يقوله في ركوعه',
+  },
+  '09-05': {
+    book: 'صحيح مسلم',
+    hadith: '٧٧٢',
+    bab: 'باب ما يقال في الركوع والسجود',
+  },
+  '09-06': {
+    book: 'صحيح مسلم',
+    hadith: '٧٧١',
+    bab: 'باب الدعاء في صلاة الليل وقيامه',
+  },
+  '09-07': {
+    book: 'سنن أبي داود',
+    hadith: '٨٧٨',
+    bab: 'باب ما يقول الرجل في ركوعه وسجوده',
+  },
+  '09-08': {
+    book: 'صحيح مسلم',
+    hadith: '٤٨٦',
+    bab: 'باب ما يقال في الركوع والسجود',
+  },
+  '09-09': {
+    book: 'سنن أبي داود',
+    hadith: '٨٧٣',
+    bab: 'باب ما يقول الرجل في ركوعه وسجوده',
+  },
+  '09-10': {
+    book: 'سنن أبي داود',
+    hadith: '١٤٢٥',
+    bab: 'باب القنوت في الوتر',
+    note: 'وعند الترمذي ٤٦٤ وقال: حديث حسن',
+  },
 };
 
 const SOURCES: Record<string, AdhkarSource> = Object.fromEntries(
@@ -541,8 +598,16 @@ export const ADHKAR_SOURCE_COUNT = Object.keys(SOURCES).length;
 
 const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
+const BOOK_LABELS: Record<AdhkarBook, string> = {
+  الأذكار: 'النووي، الأذكار',
+  النسائي: 'النسائي، عمل اليوم والليلة',
+  'صحيح مسلم': 'صحيح مسلم',
+  'سنن أبي داود': 'سنن أبي داود',
+};
+
 export function formatSource(source: AdhkarSource): string {
-  const page = String(source.page).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
-  const book = source.book === 'الأذكار' ? 'النووي، الأذكار' : 'النسائي، عمل اليوم والليلة';
+  const book = BOOK_LABELS[source.book] ?? source.book;
+  if (source.hadith) return `${book}، حديث ${source.hadith}`;
+  const page = String(source.page ?? '').replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
   return `${book} ص${page}`;
 }

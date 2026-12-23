@@ -16,21 +16,26 @@ const keys = data.flatMap((section, s) => section.items.map((_, i) => `${s}:${i}
 
 describe('adhkar sources', () => {
   it('gives every dhikr a source except the one that was not found in either book', () => {
-    expect(keys).toHaveLength(97);
-    expect(ADHKAR_SOURCE_COUNT).toBe(96);
+    expect(keys).toHaveLength(107);
+    expect(ADHKAR_SOURCE_COUNT).toBe(106);
     const missing = keys.filter((key) => !adhkarSource(...(key.split(':').map(Number) as [number, number])));
     expect(missing).toEqual([...ADHKAR_WITHOUT_SOURCE]);
     expect(missing).toEqual(['0:23']);
   });
 
-  it('names the book, the printed page and the chapter for each one', () => {
+  it('names the book, the page or hadith number, and the chapter for each one', () => {
     for (const key of keys) {
       const [s, i] = key.split(':').map(Number) as [number, number];
       const source = adhkarSource(s, i);
       if (!source) continue;
-      expect(['الأذكار', 'النسائي'], key).toContain(source.book);
-      expect(Number.isInteger(source.page), key).toBe(true);
-      expect(source.page, key).toBeGreaterThan(0);
+      expect(['الأذكار', 'النسائي', 'صحيح مسلم', 'سنن أبي داود'], key).toContain(source.book);
+      if (source.hadith) {
+        // the hadith collections are cited by number, in Arabic-Indic digits
+        expect(source.hadith, key).toMatch(/^[٠-٩]+$/);
+      } else {
+        expect(Number.isInteger(source.page), key).toBe(true);
+        expect(source.page, key).toBeGreaterThan(0);
+      }
       expect(source.bab.length, key).toBeGreaterThan(5);
     }
   });
@@ -40,6 +45,7 @@ describe('adhkar sources', () => {
       const [s, i] = key.split(':').map(Number) as [number, number];
       const source = adhkarSource(s, i);
       if (!source) continue;
+      if (source.page === undefined) continue;
       const last = source.book === 'الأذكار' ? 638 : 608;
       expect(source.page, key).toBeLessThanOrEqual(last);
     }
@@ -68,6 +74,17 @@ describe('adhkar sources', () => {
     expect(adhkarSource(7, 2)?.bab).toContain('السوق');
     expect(adhkarSource(0, 8)?.page).toBe(159); // حسبي الله
     expect(adhkarSource(0, 14)?.page).toBe(153); // أصبحنا وأصبح الملك لله رب العالمين
+  });
+
+  it('covers the whole أذكار الصلاة section and cites it by hadith number', () => {
+    const section = 8;
+    for (let i = 0; i < data[section].items.length; i++) {
+      const source = adhkarSource(section, i);
+      expect(source, `8:${i}`).not.toBeNull();
+      expect(source!.hadith, `8:${i}`).toBeTruthy();
+    }
+    expect(formatSource(adhkarSource(section, 0)!)).toBe('سنن أبي داود، حديث ٨٧١');
+    expect(formatSource(adhkarSource(section, 1)!)).toBe('صحيح مسلم، حديث ٤٨٤');
   });
 
   it('formats a short label with the book and the page', () => {
