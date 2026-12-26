@@ -5,6 +5,7 @@ import { PRAYER_LABELS } from '../../lib/prayer';
 import { DhikrRemindersSection, PrayerWidgetCard } from './DhikrRemindersSection';
 import { PrePrayerFastingSection } from './PrePrayerFastingSection';
 import { resync } from '../../lib/resync';
+import { DEFAULT_RAMADAN, IMSAK_MAX, IMSAK_MIN, normaliseRamadan } from '../../lib/ramadan';
 import {
   DEFAULT_KHATMA,
   daysOfCoverage,
@@ -26,6 +27,7 @@ export function NotificationsSection({ bare = false }: { bare?: boolean } = {}) 
   const setNotif = useSettings((s) => s.setNotif);
   // a stored payload from before this setting existed has no khatma block
   const khatma = notif.khatma ?? DEFAULT_KHATMA;
+  const ramadan = normaliseRamadan(notif.ramadan ?? DEFAULT_RAMADAN);
   const [status, setStatus] = useState<NotifResult | ''>('');
   const native = isNative();
   const sync = useSyncExternalStore(subscribeSyncStatus, getSyncStatusSnapshot);
@@ -134,6 +136,31 @@ export function NotificationsSection({ bare = false }: { bare?: boolean } = {}) 
           </div>
         )}
         <ul className="divide-y divide-line rounded-[12px] border border-line">
+          {row('تنبيه الإمساك (رمضان فقط)', ramadan.imsak, (v) => {
+            setNotif({ ramadan: { ...ramadan, imsak: v } });
+            void resync();
+          })}
+          {ramadan.imsak && (
+            <li className="flex min-h-[44px] items-center justify-between gap-3 px-3">
+              <span className="text-[13px]">قبل الفجر بـ</span>
+              <span className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  aria-label="دقايق الإمساك قبل الفجر"
+                  min={IMSAK_MIN}
+                  max={IMSAK_MAX}
+                  value={ramadan.minutesBefore}
+                  onChange={(e) => {
+                    const value = Math.min(IMSAK_MAX, Math.max(IMSAK_MIN, Number(e.target.value) || IMSAK_MIN));
+                    setNotif({ ramadan: { ...ramadan, minutesBefore: value } });
+                    void resync();
+                  }}
+                  className="num w-16 rounded-[10px] border border-line bg-card px-2 py-1 text-center"
+                />
+                <span className="text-[11.5px] text-muted">دقيقة</span>
+              </span>
+            </li>
+          )}
           {KEYS.map((k) =>
             row(PRAYER_LABELS[k], notif.prayers[k], (v) =>
               setNotif({ prayers: { ...notif.prayers, [k]: v } }),

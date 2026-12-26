@@ -174,7 +174,7 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
         return PendingIntent.getBroadcast(context, ALARM_REQUEST, intent, flags);
     }
 
-    private static String clock(long at) {
+    static String clock(long at) {
         Calendar calendar = Calendar.getInstance();
         calendar.setTimeInMillis(at);
         return arabicDigits(
@@ -187,7 +187,7 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
         );
     }
 
-    private static String arabicDigits(String value) {
+    static String arabicDigits(String value) {
         StringBuilder out = new StringBuilder(value.length());
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);

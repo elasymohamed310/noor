@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ayahAudioUrl, reciterById } from '../../lib/reciters';
 import { cacheAudio, getCachedBlobUrl } from '../../lib/audioCache';
-import { onAyahEnded } from '../../lib/playback';
+import { onAyahEnded, onAyahEndedInRange, type RangePlayback } from '../../lib/playback';
 import { useSettings } from '../../app/store';
 
 export interface SurahAudio {
@@ -10,6 +10,9 @@ export interface SurahAudio {
   loading: boolean;
   error: string;
   playFrom: (ayah: number) => void;
+  /** loops a range of ayahs until stopped, for memorising a passage */
+  playRange: (from: number, to: number) => void;
+  range: RangePlayback | null;
   toggle: () => void;
   next: () => void;
   prev: () => void;
@@ -27,6 +30,7 @@ export function useSurahAudio(surah: number, ayahCount: number): SurahAudio {
   const blobRef = useRef<string | null>(null);
   /** الآية الحالية وعدد المرات اللي خلصت منها */
   const playRef = useRef({ ayah: 1, playsDone: 0 });
+  const rangeRef = useRef<RangePlayback | null>(null);
   const envRef = useRef({ surah, ayahCount, reciter });
   envRef.current = { surah, ayahCount, reciter };
 
@@ -34,6 +38,7 @@ export function useSurahAudio(surah: number, ayahCount: number): SurahAudio {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [range, setRange] = useState<RangePlayback | null>(null);
 
   const ensureElement = useCallback(() => {
     if (!audioRef.current) {
@@ -103,6 +108,13 @@ export function useSurahAudio(surah: number, ayahCount: number): SurahAudio {
       if (now - lastEnded < 300) return;
       lastEnded = now;
 
+      // a range loop takes precedence over the repeat setting: it repeats the passage, not the ayah
+      if (rangeRef.current) {
+        const step = onAyahEndedInRange(playRef.current.ayah, rangeRef.current);
+        if (step.type === 'next') void load(step.ayah);
+        return;
+      }
+
       const { repeat } = useSettings.getState();
       const step = onAyahEnded({
         ayah: playRef.current.ayah,
@@ -156,7 +168,23 @@ export function useSurahAudio(surah: number, ayahCount: number): SurahAudio {
     [],
   );
 
-  const playFrom = useCallback((target: number) => void load(target), [load]);
+  const playFrom = useCallback((target: number) => {
+    rangeRef.current = null;
+    setRange(null);
+    void load(target);
+  }, [load]);
+
+  const playRange = useCallback(
+    (from: number, to: number) => {
+      const safeFrom = Math.max(1, Math.min(from, to));
+      const safeTo = Math.max(safeFrom, Math.max(from, to));
+      const next = { from: safeFrom, to: safeTo };
+      rangeRef.current = next;
+      setRange(next);
+      void load(safeFrom);
+    },
+    [load],
+  );
 
   const toggle = useCallback(() => {
     const el = audioRef.current;
@@ -204,6 +232,8 @@ export function useSurahAudio(surah: number, ayahCount: number): SurahAudio {
   }, [ayah, playing, reciter, surah, next, prev]);
 
   const stop = useCallback(() => {
+    rangeRef.current = null;
+    setRange(null);
     const el = audioRef.current;
     if (el) {
       el.pause();
@@ -220,5 +250,5 @@ export function useSurahAudio(surah: number, ayahCount: number): SurahAudio {
     setLoading(false);
   }, []);
 
-  return { ayah, playing, loading, error, playFrom, toggle, next, prev, stop };
+  return { ayah, playing, loading, error, playFrom, playRange, range, toggle, next, prev, stop };
 }

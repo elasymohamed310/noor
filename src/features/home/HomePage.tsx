@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Icon } from '../../components/ui/Icon';
@@ -8,6 +8,8 @@ import { countdown, formatClock, toArabicDigits } from '../../lib/format';
 import { ayahHref } from '../../lib/links';
 import { portionFor } from '../../lib/khatma';
 import { hijriDate, weekdayName } from '../../lib/hijri';
+import { isRamadan, nextRamadanEvent, normaliseRamadan, ramadanDay, ramadanTimes } from '../../lib/ramadan';
+import { travelSuggestion } from '../../lib/travel';
 import { daySlots, nextPrayer } from '../../lib/prayer';
 import { todayKey, useSettings } from '../../app/store';
 import { markFor } from '../../lib/prayerLog';
@@ -15,6 +17,7 @@ import { dayScore, prayerStreak, prayerTotals } from '../../lib/stats';
 import { hadithForDay } from '../../lib/hadith';
 import { useShareImage } from '../share/ShareImage';
 import { CityPicker } from '../location/CityPicker';
+import type { City } from '../../types';
 
 
 export function HomePage() {
@@ -31,6 +34,44 @@ export function HomePage() {
   const markPrayer = useSettings((s) => s.markPrayer);
   const { share: shareImage, overlay: shareOverlay } = useShareImage();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const setCity = useSettings((s) => s.setCity);
+  const ramadanSetting = normaliseRamadan(useSettings((s) => s.notif.ramadan));
+  const [travel, setTravel] = useState<{ city: City; km: number } | null>(null);
+
+  /**
+   * Offer to change the city when he is far from it. Only when the phone has
+   * already granted location to the app — never a permission prompt on open —
+   * and never a silent change: it is one banner he can ignore.
+   */
+  useEffect(() => {
+    let alive = true;
+    const dismissedKey = `noor-travel-dismissed-${todayKey()}`;
+    if (typeof navigator === 'undefined' || !navigator.geolocation || !navigator.permissions) return;
+    if (localStorage.getItem(dismissedKey)) return;
+    navigator.permissions
+      .query({ name: 'geolocation' as PermissionName })
+      .then((permission) => {
+        if (permission.state !== 'granted') return;
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            fetch(`${import.meta.env.BASE_URL}data/cities.json`)
+              .then((res) => res.json())
+              .then((cities: City[]) => {
+                if (!alive) return;
+                const suggestion = travelSuggestion(city, { lat: pos.coords.latitude, lng: pos.coords.longitude }, cities);
+                if (suggestion) setTravel({ city: suggestion.city, km: suggestion.km });
+              })
+              .catch(() => undefined);
+          },
+          () => undefined,
+          { maximumAge: 600000, timeout: 8000 },
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [city]);
 
   const dayKey = now.toDateString();
   const options = { method, madhab, adjustments };
@@ -59,8 +100,64 @@ export function HomePage() {
     : prayersToday[prayersToday.findIndex((slot) => slot.key === next.slot.key) + 1] ?? tomorrowSlots[0] ?? null;
   const afterNextIsTomorrow = next.tomorrow || prayersToday[prayersToday.length - 1]?.key === next.slot.key;
 
+  const inRamadan = isRamadan(now, hijriOffset);
+  const ramadanTimesToday = inRamadan ? ramadanTimes(now, city, options, ramadanSetting.minutesBefore) : null;
+  const ramadanEvent = ramadanTimesToday ? nextRamadanEvent(now, ramadanTimesToday) : null;
+
   return (
     <div className="fade-up space-y-3.5">
+      {travel && (
+        <Card className="flex items-center justify-between gap-2 border-gold/40 p-3">
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-semibold">انت في مدينة تانية</p>
+            <p className="text-[11px] text-muted">
+              أقرب مدينة عندك: {travel.city.name} (على بعد {toArabicDigits(Math.round(travel.km))} كم). أحدّث المواقيت؟
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setCity(travel.city);
+                setTravel(null);
+              }}
+              className="min-h-[40px] rounded-[11px] bg-accent px-3 text-[12px] font-semibold text-white"
+            >
+              حدّث
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.setItem(`noor-travel-dismissed-${todayKey()}`, '1');
+                setTravel(null);
+              }}
+              className="min-h-[40px] rounded-[11px] border border-line px-3 text-[12px] text-muted"
+            >
+              مش دلوقتي
+            </button>
+          </div>
+        </Card>
+      )}
+
+      {inRamadan && ramadanTimesToday && ramadanEvent && (
+        <Card className="space-y-1.5 border-gold/40 p-3">
+          <div className="flex items-center justify-between">
+            <p className="text-[12.5px] font-semibold text-gold">
+              رمضان {toArabicDigits(ramadanDay(now, hijriOffset))}
+            </p>
+            <p className="num text-[11px] text-muted">
+              الإمساك {formatClock(ramadanTimesToday.imsak)} · الفطار {formatClock(ramadanTimesToday.iftar)}
+            </p>
+          </div>
+          <p className="text-[13px]">
+            فاضل على {ramadanEvent.kind === 'imsak' ? 'الإمساك' : 'الفطار'}:{' '}
+            <span className="num font-semibold">
+              {countdown(Math.max(0, ramadanEvent.at.getTime() - now.getTime())).label}
+            </span>
+          </p>
+        </Card>
+      )}
+
       <section className="relative overflow-hidden rounded-[var(--radius-xl)] bg-gradient-to-br from-hero-from to-hero-to p-4 text-white shadow-[var(--shadow-2)]">
         <div className="relative">
           <div className="flex items-center justify-between text-[12.5px] text-white/90">
