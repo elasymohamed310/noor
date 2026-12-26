@@ -9,6 +9,20 @@ export interface PlaybackState {
   total: number;
 }
 
+export interface RangePlayback {
+  /** first ayah of the loop, 1-based */
+  from: number;
+  /** last ayah of the loop, 1-based */
+  to: number;
+}
+
+/** Where the player goes when a range loop is active: inside the range it moves on, at the end it starts over. */
+export function onAyahEndedInRange(ayah: number, range: RangePlayback): PlaybackStep {
+  const to = Math.max(range.from, range.to);
+  if (ayah < to) return { type: 'next', ayah: ayah + 1, playsDone: 0 };
+  return { type: 'next', ayah: Math.max(1, range.from), playsDone: 0 };
+}
+
 export type PlaybackStep =
   | { type: 'repeat'; ayah: number; playsDone: number }
   | { type: 'next'; ayah: number; playsDone: number }

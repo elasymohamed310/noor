@@ -357,3 +357,21 @@ summary,
 [data-theme='dark'] .bg-accent\/90 .text-white {
   color: #04241f;
 }
+
+/* وضع الحفظ: a hidden word or ayah keeps its space and its length, so the line
+   does not jump when it is revealed. Tapping it brings it back. */
+.mword--hidden {
+  color: transparent;
+  background: var(--line);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  text-shadow: none;
+}
+.mword--hidden .ayah-badge {
+  color: var(--muted);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+.mushaf-sheet--hide .mword {
+  cursor: pointer;
+}
